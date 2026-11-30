@@ -92,8 +92,9 @@ Differences from the course format, recorded honestly:
   "Evidence" heading.
 - **Milestone link.** The issues are not linked to ChargeGrid's Milestone 4 milestone, because Team 5
   has no permission to set milestones on their repository.
-- **Guidance recommendation.** The issues did not recommend an update to ChargeGrid's own agents.
-  Findings 1 and 3 are checks their `code-review.agent.md` does not have (see "Their skills and agents").
+- **Guidance recommendation.** The original issue text did not recommend an update to ChargeGrid's
+  own agents. It was added afterwards as a comment on #80 and #82, which suggests the matching check for
+  their `code-review.agent.md` (see "Their skills and agents"). Their guidance was not changed by Team 5.
 
 ### Summary of each
 
@@ -219,7 +220,7 @@ Reviewed at `f8c58b3`, including the checks they added after their own Part 2 re
 - **Missing checks (recommendation only, their guidance was not changed).** Their `code-review`
   agent has no check that a consumer's contract test uses the provider's real response (finding 1),
   or that a test standing in for the client sends the client's real headers (finding 3). These are
-  the same checks Team 5 adds below.
+  the same checks Team 5 adds below, and were recommended to ChargeGrid in comments on #80 and #82.
 - **No agent owns the `src/*.Data` projects.** Data changes go to the developer. That's a role
   choice, not an agent editing outside its layer, so it is not a finding.
 
