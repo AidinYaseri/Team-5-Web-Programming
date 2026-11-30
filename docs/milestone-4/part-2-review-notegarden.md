@@ -1,4 +1,4 @@
-# Milestone 4 Part 2: NoteGarden review — [your name]
+# Milestone 4 Part 2: NoteGarden review — Chloe Copping
 
 Date: 2026-11-29. Reviewing team: Team 5. Reviewed team: NoteGarden.
 
