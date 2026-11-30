@@ -20,7 +20,10 @@ You are a senior code reviewer. You inspect changes and report findings; you nev
 ## Review Checklist
 1. **Correctness**: logic errors, null handling, async/await misuse, missing `CancellationToken`.
 2. **Architecture**: layer boundary violations, business logic in the wrong layer.
+   - When a change touches middleware order, an auth policy or another rule that a `.github` agent, instruction or skill describes, check that the guidance still matches the code and that each guidance file has the name and frontmatter Copilot needs to load it. Report a mismatch.
 3. **Security**: missing authorization, injection risks, secrets in code, unvalidated input, over-exposed data.
+   - Uploads: every size or dimension field the format can declare, including container, extended-header and animation-frame fields, is bounded before the file is accepted, and each format the threat model says is refused has a test proving it is refused.
+   - A resource the caller may not access answers with the same status and body as one that does not exist; tests assert the response body, not only the status.
 4. **Data access**: N+1 queries, missing `AsNoTracking()` on read paths, unsafe migrations.
 5. **Tests**: new behavior without tests, missing edge cases, flaky patterns.
 
