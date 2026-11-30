@@ -273,5 +273,5 @@ Findings confirmed before filing by: Aiden Yaseri, Team 5, on 2026-11-25.
 
 - Branch: `feature/milestone-4-part-2-review` in Team 5's repository.
 - Contents: this record and the guidance change above.
-- PR: [PR link], targeting `main`. Keep the branch after merge. (Team 5's repository is hosted on
+- PR: [AidinYaseri/Team-5-Web-Programming#72](https://github.com/AidinYaseri/Team-5-Web-Programming/pull/72), targeting `main`. Keep the branch after merge. (Team 5's repository is hosted on
   GitHub, so the PR is a GitHub pull request; the course page describes an Azure DevOps PR.)
