@@ -1,3 +1,8 @@
+---
+name: testing
+description: "Consistent testing approach for domain, persistence, API and Blazor UI changes. Use when adding or changing behavior that needs unit, integration, API or UI tests."
+---
+
 # Testing Skill
 
 ## Goal
