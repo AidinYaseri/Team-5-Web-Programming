@@ -33,8 +33,11 @@ and made the filing decision. ChargeGrid fixed all 5 in their PR #85 (see "Follo
 3. Reviewed every file in ChargeGrid's `.github/agents/`, and the `code-review`, `code-review-fix`
    and `init-project` skills. For each agent, checked its tool list, its edit-scope rule, and whether
    its instructions match the code.
-4. ChargeGrid's read-only Code Reviewer agent (`.github/agents/code-review.agent.md`) was not run:
-   this review was done with Claude Code instead of Copilot. The course's Project Review skill
+4. The manual review was done with Claude Code. Afterwards, ChargeGrid's own read-only Code Reviewer
+   agent (`.github/agents/code-review.agent.md`, tools `read` and `search`) was run by Aiden in VS Code
+   Copilot Chat on 2026-11-30, on their checkout at `f8c58b3`. It was given six security files and an
+   instruction to report in chat only. It reported 1 P1 and 1 P2. Each was checked in the code before
+   use (see "Code Reviewer agent results"). The course's Project Review skill
    (`.github/skills/project-review/SKILL.md`) is not in either repository, so it was not used.
 5. Confirmed each candidate in a file, a test or a command, and discarded anything that could not be
    grounded. Each work item links the exact lines at `f8c58b3`.
@@ -131,6 +134,20 @@ Differences from the course format, recorded honestly:
    - `profile-picture-contract.md` said "Status: proposed on 2026-11-10" on the final branch, so a
      reader could not tell that D9 to D14 were agreed before the parallel work, as Milestone 4
      requires.
+
+## Code Reviewer agent results
+
+ChargeGrid's Code Reviewer agent reported two findings. Each was checked in the code at `f8c58b3`:
+
+| Agent finding (its severity) | Check | Outcome |
+|---|---|---|
+| Service addresses accept `http` as well as `https`, and outgoing clients forward the caller's token, so a misconfigured `http` dependency would send the token in plaintext (P1) | Confirmed that the validation accepts both schemes. That's in `ChargingSessionService.Api/Clients/ServiceClientRegistration.cs` (lines 54 to 57), and the same rule is in `ReservationClientExtensions.cs` and the shared `ChargeGridCurrentUserExtensions.cs`. But every documented address is a `localhost` development URL, and their threat model says "the services run locally for this course". Token forwarding between services is a documented decision (TB3) | **Not filed.** The services are only run locally, so there is no deployment where the token crosses a network in plaintext. Team 5's client also calls its API over `http://localhost` in Development. It's recorded here as a requirement for any real deployment: require `https` for service addresses outside Development |
+| `sendRequest` in `apiClient.ts` doesn't check that `path` is relative or starts with `/api/`, so a future absolute or `//host` path would send the bearer token to another origin (P2) | Checked every caller (`profileApi`, `pictureApi`, `reservationsApi`, `invoicesApi`, `stationsApi`, `sessionsApi`, `vehiclesApi`). Each one passes a constant `/api/...` path, and ids are wrapped in `encodeURIComponent`. No user input or server value becomes the path | **Not filed.** No current path can reach another origin, and the agent itself describes a *future* risk. That's a hardening suggestion, not a defect |
+
+The agent marked authentication, authorization and ownership, picture limits and privacy, error
+responses, secrets, layering and client privacy as clean. That matches the manual review. It did not
+report items 1 to 5 above. Items 1 and 3 are exactly the gaps the checks Team 5 added below are
+meant to catch.
 
 ## Existing-item search
 
