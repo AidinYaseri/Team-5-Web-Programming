@@ -43,14 +43,15 @@ namespace Animal.API.Controllers
             return Ok(await _adoptionService.GetMineAsync(_currentUser.UserId, cancellationToken));
         }
 
-        // GET api/adoptions/5 (own application, or any with adoptions.review)
+        // GET api/adoptions/5 (own application, or any with adoptions.review + staff role)
         [HttpGet("{id:int}")]
         [Authorize(Policy = AuthorizationPolicies.AdoptionsReadOrReview)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<AdoptionResponse>> GetById(int id, CancellationToken cancellationToken)
         {
-            var canReview = ScopeClaims.HasScope(User, AuthorizationPolicies.AdoptionsReview);
+            // The review scope alone isn't enough: any user can ask the identity provider for it.
+            var canReview = AuthorizationPolicies.CanReviewAdoptions(User);
             int? requesterUserId = ScopeClaims.HasMappedUser(User) ? _currentUser.UserId : null;
 
             return Ok(await _adoptionService.GetAsync(id, requesterUserId, canReview, cancellationToken));
