@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Animal.API.Authorization
@@ -17,7 +18,7 @@ namespace Animal.API.Authorization
         public const string AppointmentsWrite = "appointments.write";
         public const string NotificationsRead = "notifications.read";
 
-        // Not a scope: GET /api/adoptions/{id} is allowed with adoptions.read (own) or adoptions.review (any).
+        // Not a scope: GET /api/adoptions/{id} is allowed with adoptions.read (own) or adoptions.review + staff (any).
         public const string AdoptionsReadOrReview = "adoptions.read-or-review";
 
         public static readonly string[] All =
@@ -35,6 +36,16 @@ namespace Animal.API.Authorization
         // Staff operations. The identity provider gives any optional scope to anyone who asks for it, so the scope alone
         // doesn't prove the caller is staff. These also need the staff role from the token (decision D3).
         private static readonly HashSet<string> NeedsStaffRole = [PetsWrite, SheltersWrite, AdoptionsReview];
+
+        // Staff review of adoption applications: the adoptions.review scope plus the staff role (decision D3).
+        // Shared by the AdoptionsReadOrReview policy and GET /api/adoptions/{id}, which skips the ownership check only
+        // when this is true, so a nonstaff caller holding adoptions.review can't read other users' applications.
+        public static bool CanReviewAdoptions(ClaimsPrincipal user)
+        {
+            ArgumentNullException.ThrowIfNull(user);
+
+            return ScopeClaims.HasScope(user, AdoptionsReview) && ScopeClaims.HasRole(user, ScopeClaims.StaffRole);
+        }
 
         public static void Configure(AuthorizationOptions options)
         {
@@ -67,7 +78,7 @@ namespace Animal.API.Authorization
             options.AddPolicy(AdoptionsReadOrReview, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireAssertion(context =>
-                    (ScopeClaims.HasScope(context.User, AdoptionsReview) && ScopeClaims.HasRole(context.User, ScopeClaims.StaffRole))
+                    CanReviewAdoptions(context.User)
                     || (ScopeClaims.HasScope(context.User, AdoptionsRead) && ScopeClaims.HasMappedUser(context.User))));
         }
     }
