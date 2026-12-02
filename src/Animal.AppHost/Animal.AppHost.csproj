@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Holds the secret parameters locally (Parameters:keycloak-client-secret, ...). Never commit their values. -->
+    <UserSecretsId>animal-apphost-9c41d2e7-team5</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Aspire 17 (Milestone 5, D6): the standard SDK with the AppHost packages, not the obsolete Aspire.AppHost.Sdk. -->
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.0" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
+    <!-- SQL Server container locally, Azure SQL Database when deployed (D8). -->
+    <PackageReference Include="Aspire.Hosting.Azure.Sql" Version="17.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -21,4 +21,8 @@
     <ProjectReference Include="..\Animal.Data\Animal.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Animal.ServiceDefaults\Animal.ServiceDefaults.csproj" />
+  </ItemGroup>
+
 </Project>

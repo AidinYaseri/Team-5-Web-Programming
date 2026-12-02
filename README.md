@@ -67,6 +67,33 @@ sequenceDiagram
 
 Source diagrams: [service-diagram.mmd](docs/diagrams/service-diagram.mmd) and [services-class-diagram.mmd](docs/diagrams/services-class-diagram.mmd). The database diagram is [database-diagram.png](docs/diagrams/database-diagram.png) (source: [database-diagram.mmd](docs/diagrams/database-diagram.mmd)). To re-render the PNGs after changing a `.mmd` file, use https://mermaid.live or `npx @mermaid-js/mermaid-cli -i <file>.mmd -o <file>.png`.
 
+## Run with Aspire (Milestone 5)
+
+The Aspire AppHost (`src/Animal.AppHost`) starts everything with one command: Keycloak (built from `keycloak/Dockerfile` with the realm inside), a SQL Server container, the API and the client. Names and decisions: [docs/milestone-5/decisions.md](docs/milestone-5/decisions.md).
+
+Prerequisites, once per machine: the .NET 10 SDK, **Docker Desktop running**, and the Aspire CLI:
+
+```powershell
+dotnet tool install --global Aspire.Cli --version 17.0.0
+```
+
+Choose the secret values once. They stay in your user profile, never in the repository. Pick any values you like; Keycloak is given the same values when it imports the realm, so there is nothing to copy from its console:
+
+```powershell
+dotnet user-secrets set "Parameters:keycloak-client-secret" "<any long random value>" --project src/Animal.AppHost
+dotnet user-secrets set "Parameters:keycloak-admin-password" "<admin console password>" --project src/Animal.AppHost
+dotnet user-secrets set "Parameters:test-adopter-password" "<password for adopter1 and adopter2>" --project src/Animal.AppHost
+dotnet user-secrets set "Parameters:test-staff-password" "<password for staff1>" --project src/Animal.AppHost
+```
+
+Then, from the repository root:
+
+```powershell
+aspire run
+```
+
+Open the dashboard link it prints. When every resource shows **Running** and healthy, open the `client` endpoint and sign in as `adopter1` or `staff1` with the passwords you chose. The API applies its migrations to the SQL container on startup. Each service also has `/health` and `/alive`.
+
 ## Run locally
 
 Prerequisites (each machine, once):

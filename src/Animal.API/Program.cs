@@ -2,11 +2,16 @@ using Animal.API.Authorization;
 using Animal.API.ErrorHandling;
 using Animal.API.Services;
 using Animal.Data;
+using Animal.Data.Context;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Aspire service defaults: health checks, telemetry, resilience and service discovery (Milestone 5).
+builder.AddServiceDefaults();
 
 // Add services to the container.
 
@@ -81,6 +86,14 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+// The AppHost sets Database:MigrateOnStartup because its SQL container starts empty. It stays off otherwise,
+// so the tests (in-memory SQLite) and a manually managed database are left alone.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AnimalDbContext>().Database.Migrate();
+}
+
 app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
@@ -96,5 +109,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapDefaultEndpoints();
 
 app.Run();

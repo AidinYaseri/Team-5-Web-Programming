@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, feature/milestone-3-layered-service-development, feature/milestone-4-security]
+    branches: [main, feature/milestone-3-layered-service-development, feature/milestone-4-security, feature/milestone-5-aspire-azure]
 
 permissions:
   contents: read

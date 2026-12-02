@@ -31,15 +31,24 @@ namespace Animal.UnitTests.Architecture
         [Fact]
         public void Api_ReferencesDataAndDomain_ButNotTheClient()
         {
-            Assert.Equal(["Animal.Data", "Animal.Domain"], ProjectReferences("Animal.API"));
+            // Animal.ServiceDefaults is the shared Aspire setup (health, telemetry, service discovery), not a layer.
+            Assert.Equal(["Animal.Data", "Animal.Domain", "Animal.ServiceDefaults"], ProjectReferences("Animal.API"));
         }
 
         // The client may only use the API's HTTP endpoints, never its assemblies or the database.
+        // Its only project reference is the shared Aspire setup.
         [Fact]
-        public void Client_HasNoProjectReferences()
+        public void Client_ReferencesOnlyServiceDefaults()
         {
-            Assert.Empty(ProjectReferences("Animal.Client"));
+            Assert.Equal(["Animal.ServiceDefaults"], ProjectReferences("Animal.Client"));
             Assert.DoesNotContain(PackageReferences("Animal.Client"), p => p.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Service defaults are shared by every service, so they must not depend on any of them.
+        [Fact]
+        public void ServiceDefaults_ReferencesNoOtherProject()
+        {
+            Assert.Empty(ProjectReferences("Animal.ServiceDefaults"));
         }
 
         private static XDocument LoadProject(string name) =>
