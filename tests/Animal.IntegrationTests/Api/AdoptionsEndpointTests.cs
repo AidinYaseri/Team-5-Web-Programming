@@ -157,6 +157,79 @@ namespace Animal.IntegrationTests.Api
             Assert.Equal(HttpStatusCode.OK, (await reviewer.GetAsync($"/api/adoptions/{created.Id}")).StatusCode);
         }
 
+        // Any user can ask the identity provider for adoptions.review, so holding it next to adoptions.read
+        // must not let a nonstaff adopter read someone else's application (#69).
+        [Fact]
+        public async Task GetById_NonstaffWithReadAndReviewScopes_OtherUsersApplicationReadsAsNotFound()
+        {
+            using var owner = Adopter(51);
+            using var otherUser = Adopter(52, "adoptions.read", "adoptions.review");
+            var created = await ApplyAsync(owner, 1);
+
+            var response = await otherUser.GetAsync($"/api/adoptions/{created.Id}");
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("Biscuit", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("\"userId\":51", body, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task GetById_NonstaffWithReadAndReviewScopes_OwnApplicationReturnsIt()
+        {
+            using var owner = Adopter(51, "adoptions.read", "adoptions.write", "adoptions.review");
+            var created = await ApplyAsync(owner, 1);
+
+            var response = await owner.GetAsync($"/api/adoptions/{created.Id}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var result = await response.Content.ReadFromJsonAsync<AdoptionResponse>();
+            Assert.NotNull(result);
+            Assert.Equal(created.Id, result.Id);
+            Assert.Equal(51, result.UserId);
+        }
+
+        [Fact]
+        public async Task GetById_NonstaffWithReviewScopeOnly_ReturnsForbidden()
+        {
+            using var owner = Adopter(51);
+            using var otherUser = Adopter(52, "adoptions.review");
+            var created = await ApplyAsync(owner, 1);
+
+            var response = await otherUser.GetAsync($"/api/adoptions/{created.Id}");
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetById_StaffWithReviewScope_ReadsOtherUsersApplication()
+        {
+            using var owner = Adopter(51);
+            using var reviewer = ReviewerClient();
+            var created = await ApplyAsync(owner, 1);
+
+            var response = await reviewer.GetAsync($"/api/adoptions/{created.Id}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var result = await response.Content.ReadFromJsonAsync<AdoptionResponse>();
+            Assert.NotNull(result);
+            Assert.Equal(created.Id, result.Id);
+            Assert.Equal(51, result.UserId);
+            Assert.Equal("Biscuit", result.PetName);
+        }
+
+        [Fact]
+        public async Task GetById_StaffAdopterWithReadAndReviewScopes_ReadsOtherUsersApplication()
+        {
+            using var owner = Adopter(51);
+            using var staffAdopter = _factory.CreateAuthenticatedClient("52", ["adoptions.read", "adoptions.review"], AnimalApiFactory.StaffRoles);
+            var created = await ApplyAsync(owner, 1);
+
+            var response = await staffAdopter.GetAsync($"/api/adoptions/{created.Id}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
         [Fact]
         public async Task Queue_RequiresReviewScope()
         {
