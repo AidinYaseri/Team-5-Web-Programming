@@ -86,7 +86,7 @@ tests/
 | Local ports (when started on their own with `dotnet run`) | catalog `5101`, users `5102`, adoptions `5103`, client `5012` (unchanged, it is a Keycloak redirect URI), keycloak `8080` |
 | Branch | `feature/milestone-5-aspire-azure` |
 | Azure resource group | `rg-team5-animal` |
-| Azure region | `canadacentral`. If the Azure for Students policy blocks it, `eastus`. WI-7 records which one was used |
+| Azure region | `canadacentral` (confirmed: the Azure for Students policy "Allowed resource deployment regions" allows `canadacentral`, `northcentralus`, `westus`, `mexicocentral` and `norwayeast`). Fallback if a service isn't available there: `westus` |
 | Deck | `docs/presentation/milestone-5.pptx` |
 | Evidence folder | `docs/milestone-5/` |
 
