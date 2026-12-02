@@ -159,7 +159,7 @@ The provider's opaque `sub` is stored in the unique `User.ExternalId` column (mi
 | POST | `/api/adoptions/{id}/approve` | `adoptions.review` | — | 204 | 401, 403, 404, 409 (not pending) |
 | POST | `/api/adoptions/{id}/reject` | `adoptions.review` | — | 204 | 401, 403, 404, 409 (not pending) |
 
-On approve: the pet becomes unavailable, other pending applications for that pet are rejected, and each applicant gets a notification, all saved in one `SaveChangesAsync`. Applying and rejecting also notify the applicant. Someone else's application reads as 404 for adopters; reviewers (`adoptions.review`) can read any.
+On approve: the pet becomes unavailable, other pending applications for that pet are rejected, and each applicant gets a notification, all saved in one `SaveChangesAsync`. Applying and rejecting also notify the applicant. Someone else's application reads as 404 for adopters, including adopters who also hold `adoptions.review` without the `staff` role; staff reviewers (`adoptions.review` + role `staff`) can read any.
 
 ```jsonc
 // CreateAdoptionRequest: userId comes from the token, not the body
