@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Animal.API.Contracts
+namespace Animal.Contracts
 {
     /// <summary>Profile fields to create or replace for the authenticated user.</summary>
     public sealed record UpdateUserRequest

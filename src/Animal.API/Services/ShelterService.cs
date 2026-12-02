@@ -1,8 +1,9 @@
-using Animal.API.Contracts;
+using Animal.Contracts;
 using Animal.Data.Repositories;
 using Animal.Domain.Entities;
 using Animal.Domain.Exceptions;
 using Animal.Domain.Services;
+using Animal.API.Mapping;
 
 namespace Animal.API.Services
 {
@@ -20,13 +21,13 @@ namespace Animal.API.Services
         public async Task<List<ShelterResponse>> GetSheltersAsync(CancellationToken cancellationToken = default)
         {
             var shelters = await _shelters.GetAllAsync(cancellationToken);
-            return shelters.OrderBy(s => s.Id).Select(ShelterResponse.FromShelter).ToList();
+            return shelters.OrderBy(s => s.Id).Select(shelter => shelter.ToResponse()).ToList();
         }
 
         public async Task<ShelterResponse> GetShelterAsync(int id, CancellationToken cancellationToken = default)
         {
             var shelter = await FindShelterAsync(id, cancellationToken);
-            return ShelterResponse.FromShelter(shelter);
+            return shelter.ToResponse();
         }
 
         public async Task<List<PetResponse>> GetShelterPetsAsync(int id, CancellationToken cancellationToken = default)
@@ -37,7 +38,7 @@ namespace Animal.API.Services
             }
 
             var pets = await _shelters.GetPetsAsync(id, cancellationToken);
-            return pets.Select(PetResponse.FromPet).ToList();
+            return pets.Select(pet => pet.ToResponse()).ToList();
         }
 
         public async Task<ShelterResponse> CreateShelterAsync(CreateShelterRequest request, CancellationToken cancellationToken = default)
@@ -57,7 +58,7 @@ namespace Animal.API.Services
             _shelters.Add(shelter);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            return ShelterResponse.FromShelter(shelter);
+            return shelter.ToResponse();
         }
 
         public async Task UpdateShelterAsync(int id, UpdateShelterRequest request, CancellationToken cancellationToken = default)

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Animal.API.Contracts
+namespace Animal.Contracts
 {
     // Query string for GET /api/pets. Every filter is optional.
     public class PetSearchQuery

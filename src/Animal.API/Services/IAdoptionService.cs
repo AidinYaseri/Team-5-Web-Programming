@@ -1,4 +1,5 @@
 using Animal.API.Contracts;
+using Animal.Contracts;
 
 namespace Animal.API.Services
 {

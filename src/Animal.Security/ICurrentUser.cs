@@ -1,4 +1,4 @@
-namespace Animal.API.Services
+namespace Animal.Security
 {
     // The signed-in user, read only from validated token claims. Never from a body, header or route.
     public interface ICurrentUser

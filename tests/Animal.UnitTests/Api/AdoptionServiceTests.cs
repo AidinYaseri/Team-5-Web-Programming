@@ -1,5 +1,5 @@
-using Animal.API.Contracts;
 using Animal.API.Services;
+using Animal.Contracts;
 using Animal.Data.Repositories;
 using Animal.Domain.Entities;
 using Animal.Domain.Enums;

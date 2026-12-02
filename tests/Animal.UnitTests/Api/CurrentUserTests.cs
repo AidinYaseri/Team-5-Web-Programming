@@ -1,3 +1,4 @@
+using Animal.Security;
 using System.Security.Claims;
 using Animal.API.Services;
 using Microsoft.AspNetCore.Http;

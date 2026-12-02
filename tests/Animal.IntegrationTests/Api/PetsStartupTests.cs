@@ -1,5 +1,5 @@
+using Animal.Contracts;
 using System.Net.Http.Json;
-using Animal.API.Contracts;
 
 namespace Animal.IntegrationTests.Api
 {

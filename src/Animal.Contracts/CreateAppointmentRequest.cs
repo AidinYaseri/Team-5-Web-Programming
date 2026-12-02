@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Animal.API.Contracts
+namespace Animal.Contracts
 {
     public sealed class CreateAppointmentRequest
     {

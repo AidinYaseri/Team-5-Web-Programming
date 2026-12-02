@@ -1,9 +1,10 @@
-using Animal.API.Contracts;
+using Animal.Contracts;
 using Animal.Data.Repositories;
 using Animal.Domain.Entities;
 using Animal.Domain.Exceptions;
 using Animal.Domain.Services;
 using SkiaSharp;
+using Animal.API.Mapping;
 
 namespace Animal.API.Services
 {
@@ -29,7 +30,7 @@ namespace Animal.API.Services
             var user = await GetRequiredUserAsync(subject, cancellationToken);
             var hasPicture = await _profilePictures.ExistsAsync(user.Id, cancellationToken);
 
-            return UserResponse.FromUser(user, hasPicture);
+            return user.ToResponse(hasPicture);
         }
 
         public async Task SaveMyProfilePictureAsync(

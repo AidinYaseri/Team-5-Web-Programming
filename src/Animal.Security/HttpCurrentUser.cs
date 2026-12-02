@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
-using Animal.API.Authorization;
+using Microsoft.AspNetCore.Http;
 
-namespace Animal.API.Services
+namespace Animal.Security
 {
     public sealed class HttpCurrentUser : ICurrentUser
     {

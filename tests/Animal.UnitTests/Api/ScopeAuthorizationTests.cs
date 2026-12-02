@@ -1,5 +1,5 @@
+using Animal.Security;
 using System.Security.Claims;
-using Animal.API.Authorization;
 
 namespace Animal.UnitTests.Api;
 

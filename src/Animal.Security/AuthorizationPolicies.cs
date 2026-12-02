@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 
-namespace Animal.API.Authorization
+namespace Animal.Security
 {
     // One named policy per scope in docs/milestone-3/api-contracts.md. The policy name is the scope string.
     // Staff operations also need the staff role (docs/milestone-4/api-contracts.md, Authorization).

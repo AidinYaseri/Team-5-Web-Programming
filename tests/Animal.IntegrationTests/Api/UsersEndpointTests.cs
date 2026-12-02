@@ -1,8 +1,8 @@
+using Animal.Contracts;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Animal.API.Contracts;
 using Animal.Data.Context;
 using Animal.Data.Repositories;
 using Animal.Domain.Entities;
