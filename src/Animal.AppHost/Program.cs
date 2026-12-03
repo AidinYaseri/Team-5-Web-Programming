@@ -2,24 +2,32 @@ using Aspire.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+var sqlPort = int.TryParse(builder.Configuration["Infrastructure:Sql:Port"], out var configuredSqlPort)
+    ? configuredSqlPort
+    : 1433;
+var keycloakPort = int.TryParse(builder.Configuration["Infrastructure:Keycloak:Port"], out var configuredKeycloakPort)
+    ? configuredKeycloakPort
+    : 8080;
+
 var apiUrls = builder.AddParameter("api-urls", value: "http://localhost:5102");
 var apiBaseUrl = builder.AddParameter("api-base-url", value: "http://localhost:5102/");
-var keycloakAuthority = builder.AddParameter("keycloak-authority", value: "http://localhost:8080/realms/animal");
+var keycloakAuthority = builder.AddParameter("keycloak-authority", value: $"http://localhost:{keycloakPort}/realms/animal");
 var keycloakAudience = builder.AddParameter("keycloak-audience", value: "animal-api");
 var keycloakClientId = builder.AddParameter("keycloak-client-id", value: "animal-client");
 var clientOrigin = builder.AddParameter("client-origin", value: "http://localhost:5012");
 
-var sqlPassword = builder.AddParameter("sql-password", secret: true);
-var sql = builder.AddSqlServer("sql", sqlPassword, port: 1433);
+var sqlPassword = builder.AddParameter("sql-password", value: "Your_strong_password123", secret: true);
+var sql = builder.AddSqlServer("sql", sqlPassword, port: sqlPort);
 var animalDb = sql.AddDatabase("AnimalDb");
 
 var keycloakAdmin = builder.AddParameter("keycloak-admin", value: "admin");
-var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", secret: true);
-var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.0")
-    .WithEnvironment("KEYCLOAK_ADMIN", keycloakAdmin)
-    .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", keycloakAdminPassword)
-    .WithHttpEndpoint(port: 8080, targetPort: 8080, name: "http")
-    .WithArgs("start-dev");
+var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", value: "Admin123!", secret: true);
+var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.0.7")
+    .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", keycloakAdmin)
+    .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", keycloakAdminPassword)
+    .WithHttpEndpoint(port: keycloakPort, targetPort: 8080, name: "http")
+    .WithBindMount("../../keycloak/animal-realm.json", "/opt/keycloak/data/import/animal-realm.json", isReadOnly: true)
+    .WithArgs("start-dev", "--http-port=8080", "--import-realm");
 
 var api = builder.AddDotnetProject("animal-api", "../Animal.API/Animal.API.csproj")
     .WithReference(animalDb)
