@@ -1,25 +1,28 @@
+extern alias UsersApi;
+
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Animal.API.Contracts;
-using Animal.Data.Context;
-using Animal.Data.Repositories;
-using Animal.Domain.Entities;
-using Animal.Domain.Services;
+using Animal.Users.Data.Context;
+using Animal.Users.Data.Repositories;
+using Animal.Users.Domain.Entities;
+using Animal.Users.Domain.Services;
 using Animal.IntegrationTests.Api.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using UpdateUserRequest = UsersApi::Animal.Users.Api.Contracts.UpdateUserRequest;
+using UserResponse = UsersApi::Animal.Users.Api.Contracts.UserResponse;
 
 namespace Animal.IntegrationTests.Api
 {
-    public class UsersEndpointTests : IClassFixture<AnimalApiFactory>
+    public class UsersEndpointTests : IClassFixture<UsersApiFactory>
     {
-        private readonly AnimalApiFactory _factory;
+        private readonly UsersApiFactory _factory;
 
-        public UsersEndpointTests(AnimalApiFactory factory)
+        public UsersEndpointTests(UsersApiFactory factory)
         {
             _factory = factory;
         }
@@ -68,7 +71,7 @@ namespace Animal.IntegrationTests.Api
                 (await client.PutAsJsonAsync("/api/users/me", changed)).StatusCode);
 
             using var scope = _factory.Services.CreateScope();
-            var context = scope.ServiceProvider.GetRequiredService<AnimalDbContext>();
+            var context = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
             Assert.Equal(1, context.Users.Count(user => user.ExternalId == identity.Subject));
             Assert.Equal("Changed Name", context.Users.Single(user => user.ExternalId == identity.Subject).Name);
         }
@@ -412,7 +415,7 @@ namespace Animal.IntegrationTests.Api
         {
             // TestServer always adds a Content-Length, so this runs the API on real Kestrel to get a truly
             // chunked request, where the size is only known while the body is read.
-            using var factory = new AnimalApiFactory();
+            using var factory = new UsersApiFactory();
             factory.UseKestrel(0);
             factory.StartServer();
 
@@ -462,7 +465,7 @@ namespace Animal.IntegrationTests.Api
         public async Task PutMyPicture_ValidImageWithoutContentLength_ReturnsNoContent()
         {
             // Real Kestrel, as above: a normal chunked upload must still go through the limit.
-            using var factory = new AnimalApiFactory();
+            using var factory = new UsersApiFactory();
             factory.UseKestrel(0);
             factory.StartServer();
 
@@ -496,7 +499,7 @@ namespace Animal.IntegrationTests.Api
         [Fact]
         public async Task PutMyPicture_WhenStoreThrows_ReturnsSanitizedProblemDetails_AndKeepsProfileAndPictureUnchanged()
         {
-            using var factory = new AnimalApiFactory(services =>
+            using var factory = new UsersApiFactory(services =>
             {
                 services.RemoveAll<IProfilePictureStore>();
                 services.AddScoped<IProfilePictureStore, ThrowingProfilePictureStore>();
@@ -505,7 +508,7 @@ namespace Animal.IntegrationTests.Api
             var identity = NewIdentity();
             using (var arrangeScope = factory.Services.CreateScope())
             {
-                var arrangeContext = arrangeScope.ServiceProvider.GetRequiredService<AnimalDbContext>();
+                var arrangeContext = arrangeScope.ServiceProvider.GetRequiredService<UsersDbContext>();
                 var seededUser = new User
                 {
                     ExternalId = identity.Subject,
@@ -527,7 +530,7 @@ namespace Animal.IntegrationTests.Api
             }
 
             using var beforeScope = factory.Services.CreateScope();
-            var beforeContext = beforeScope.ServiceProvider.GetRequiredService<AnimalDbContext>();
+            var beforeContext = beforeScope.ServiceProvider.GetRequiredService<UsersDbContext>();
             var beforeUser = await beforeContext.Users.AsNoTracking().SingleAsync(user => user.ExternalId == identity.Subject);
             var beforePicture = await beforeContext.ProfilePictures.AsNoTracking().SingleAsync(row => row.UserId == beforeUser.Id);
 
@@ -544,7 +547,7 @@ namespace Animal.IntegrationTests.Api
             Assert.DoesNotContain("stack", body, StringComparison.OrdinalIgnoreCase);
 
             using var afterScope = factory.Services.CreateScope();
-            var afterContext = afterScope.ServiceProvider.GetRequiredService<AnimalDbContext>();
+            var afterContext = afterScope.ServiceProvider.GetRequiredService<UsersDbContext>();
             var afterUser = await afterContext.Users.AsNoTracking().SingleAsync(user => user.ExternalId == identity.Subject);
             var afterPicture = await afterContext.ProfilePictures.AsNoTracking().SingleAsync(row => row.UserId == afterUser.Id);
 
@@ -558,7 +561,7 @@ namespace Animal.IntegrationTests.Api
         [Fact]
         public async Task PutMyPicture_WhenUnitOfWorkThrows_RollsBackPictureAndProfileMutation()
         {
-            using var factory = new AnimalApiFactory(services =>
+            using var factory = new UsersApiFactory(services =>
             {
                 services.RemoveAll<IProfilePictureStore>();
                 services.RemoveAll<IUnitOfWork>();
@@ -569,7 +572,7 @@ namespace Animal.IntegrationTests.Api
             var identity = NewIdentity();
             using (var arrangeScope = factory.Services.CreateScope())
             {
-                var arrangeContext = arrangeScope.ServiceProvider.GetRequiredService<AnimalDbContext>();
+                var arrangeContext = arrangeScope.ServiceProvider.GetRequiredService<UsersDbContext>();
                 var seededUser = new User
                 {
                     ExternalId = identity.Subject,
@@ -593,7 +596,7 @@ namespace Animal.IntegrationTests.Api
             using var client = factory.CreateAuthenticatedClient(identity.Subject, ["users.read", "users.write"]);
             var beforeProfile = await client.GetFromJsonAsync<UserResponse>("/api/users/me");
             using var beforeScope = factory.Services.CreateScope();
-            var beforeContext = beforeScope.ServiceProvider.GetRequiredService<AnimalDbContext>();
+            var beforeContext = beforeScope.ServiceProvider.GetRequiredService<UsersDbContext>();
             var beforePicture = await beforeContext.ProfilePictures.AsNoTracking().SingleAsync(row => row.UserId == beforeProfile!.Id);
 
             var failed = await client.PutAsync("/api/users/me/picture", CreateImageUpload(TinyJpeg(), "image/jpeg", "rollback.jpg"));
@@ -607,7 +610,7 @@ namespace Animal.IntegrationTests.Api
 
             var afterProfile = await client.GetFromJsonAsync<UserResponse>("/api/users/me");
             using var afterScope = factory.Services.CreateScope();
-            var afterContext = afterScope.ServiceProvider.GetRequiredService<AnimalDbContext>();
+            var afterContext = afterScope.ServiceProvider.GetRequiredService<UsersDbContext>();
             var afterPicture = await afterContext.ProfilePictures.AsNoTracking().SingleAsync(row => row.UserId == afterProfile!.Id);
 
             Assert.Equal(beforeProfile.Name, afterProfile.Name);
@@ -625,7 +628,7 @@ namespace Animal.IntegrationTests.Api
             var requestBytes = TinyPng();
             var token = string.Empty;
 
-            using var factory = new AnimalApiFactory(logging =>
+            using var factory = new UsersApiFactory(logging =>
             {
                 logging.ClearProviders();
                 logging.AddProvider(loggerProvider);
@@ -672,7 +675,7 @@ namespace Animal.IntegrationTests.Api
 
         // The usual test client buffers request bodies (for redirects), which adds a Content-Length.
         // CreateDefaultClient has no extra handlers, so content of unknown length really goes chunked.
-        private static HttpClient CreateUnbufferedClient(AnimalApiFactory factory, string subject)
+        private static HttpClient CreateUnbufferedClient(UsersApiFactory factory, string subject)
         {
             var client = factory.CreateDefaultClient();
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(

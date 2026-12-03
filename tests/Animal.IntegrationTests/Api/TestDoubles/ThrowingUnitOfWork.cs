@@ -1,4 +1,4 @@
-using Animal.Data.Repositories;
+using Animal.Users.Data.Repositories;
 
 namespace Animal.IntegrationTests.Api.TestDoubles
 {

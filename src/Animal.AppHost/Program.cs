@@ -9,8 +9,9 @@ var keycloakPort = int.TryParse(builder.Configuration["Infrastructure:Keycloak:P
     ? configuredKeycloakPort
     : 8080;
 
-var apiUrls = builder.AddParameter("api-urls", value: "http://localhost:5102");
-var apiBaseUrl = builder.AddParameter("api-base-url", value: "http://localhost:5102/");
+var apiUrls = builder.AddParameter("api-urls", value: "http://localhost:5103");
+var apiBaseUrl = builder.AddParameter("api-base-url", value: "http://localhost:5103/");
+var usersApiUrls = builder.AddParameter("users-api-urls", value: "http://localhost:5102");
 var keycloakAuthority = builder.AddParameter("keycloak-authority", value: $"http://localhost:{keycloakPort}/realms/animal");
 var keycloakAudience = builder.AddParameter("keycloak-audience", value: "animal-api");
 var keycloakClientId = builder.AddParameter("keycloak-client-id", value: "animal-client");
@@ -19,6 +20,7 @@ var clientOrigin = builder.AddParameter("client-origin", value: "http://localhos
 var sqlPassword = builder.AddParameter("sql-password", value: "Your_strong_password123", secret: true);
 var sql = builder.AddSqlServer("sql", sqlPassword, port: sqlPort);
 var animalDb = sql.AddDatabase("AnimalDb");
+var usersDb = sql.AddDatabase("UsersDb");
 
 var keycloakAdmin = builder.AddParameter("keycloak-admin", value: "admin");
 var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", value: "Admin123!", secret: true);
@@ -35,6 +37,13 @@ var api = builder.AddDotnetProject("animal-api", "../Animal.API/Animal.API.cspro
     .WithEnvironment("Authentication__Authority", keycloakAuthority)
     .WithEnvironment("Authentication__Audience", keycloakAudience)
     .WithEnvironment("Cors__ClientOrigin", clientOrigin)
+    .WaitFor(keycloak);
+
+var usersApi = builder.AddDotnetProject("animal-users-api", "../Animal.Users.Api/Animal.Users.Api.csproj")
+    .WithReference(usersDb)
+    .WithEnvironment("ASPNETCORE_URLS", usersApiUrls)
+    .WithEnvironment("Authentication__Authority", keycloakAuthority)
+    .WithEnvironment("Authentication__Audience", keycloakAudience)
     .WaitFor(keycloak);
 
 builder.AddDotnetProject("animal-client", "../Animal.Client/Animal.Client.csproj")

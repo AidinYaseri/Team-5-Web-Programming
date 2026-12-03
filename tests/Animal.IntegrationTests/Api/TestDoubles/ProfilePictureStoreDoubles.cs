@@ -1,15 +1,15 @@
-using Animal.Data.Context;
-using Animal.Data.Repositories;
-using Animal.Domain.Entities;
+using Animal.Users.Data.Context;
+using Animal.Users.Data.Repositories;
+using Animal.Users.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Animal.IntegrationTests.Api.TestDoubles
 {
     public sealed class ThrowingProfilePictureStore : IProfilePictureStore
     {
-        private readonly AnimalDbContext _context;
+        private readonly UsersDbContext _context;
 
-        public ThrowingProfilePictureStore(AnimalDbContext context)
+        public ThrowingProfilePictureStore(UsersDbContext context)
         {
             _context = context;
         }
@@ -31,9 +31,9 @@ namespace Animal.IntegrationTests.Api.TestDoubles
 
     public sealed class MutatingProfilePictureStore : IProfilePictureStore
     {
-        private readonly AnimalDbContext _context;
+        private readonly UsersDbContext _context;
 
-        public MutatingProfilePictureStore(AnimalDbContext context)
+        public MutatingProfilePictureStore(UsersDbContext context)
         {
             _context = context;
         }

@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Animal.AppHost/Animal.AppHost.csproj" />
+    <Project Path="src/Animal.Users.Api/Animal.Users.Api.csproj" />
+    <Project Path="src/Animal.Users.Data/Animal.Users.Data.csproj" />
+    <Project Path="src/Animal.Users.Domain/Animal.Users.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Animal.IntegrationTests/Animal.IntegrationTests.csproj" />
