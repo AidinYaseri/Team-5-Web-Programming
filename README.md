@@ -90,7 +90,7 @@ In one terminal, start the API:
 dotnet run --project src/Animal.API
 ```
 
-The API listens on `http://localhost:5015` and `https://localhost:7298`. Its OpenAPI document is available at `/openapi/v1.json` in Development.
+The API listens on `http://localhost:5102` and `https://localhost:7298`. Its OpenAPI document is available at `/openapi/v1.json` in Development, and health is available at `/health`.
 
 In a second terminal, start the client:
 
@@ -100,11 +100,27 @@ dotnet run --project src/Animal.Client
 
 The client listens on `http://localhost:5012` and uses `AnimalApi:BaseUrl` from its configuration to reach the API. Browse pets without signing in.
 
-In Visual Studio, you can start both processes together by right-clicking the solution, choosing **Configure Startup Projects**, selecting **Multiple startup projects**, and setting both `Animal.API` and `Animal.Client` to **Start**. The API must be listening on `http://localhost:5015` before the client loads API-backed pages.
+In Visual Studio, you can start both processes together by right-clicking the solution, choosing **Configure Startup Projects**, selecting **Multiple startup projects**, and setting both `Animal.API` and `Animal.Client` to **Start**. The API must be listening on `http://localhost:5102` before the client loads API-backed pages.
+
+You can also run the stack through .NET Aspire AppHost:
+
+```powershell
+dotnet run --project src/Animal.AppHost
+```
+
+AppHost starts SQL Server, Keycloak, the API and the Blazor client together. The Keycloak container imports `keycloak/animal-realm.json` automatically (`--import-realm`), so the `animal` realm and clients are available on first start.
+
+Quick smoke check after AppHost starts:
+
+```powershell
+Invoke-WebRequest http://localhost:5102/health -UseBasicParsing
+```
+
+AppHost uses development-only defaults for `sql-password` and `keycloak-admin-password`. Override them with your own values before sharing the environment.
 
 ### Sign-in (Keycloak)
 
-Sign-in uses a local Keycloak in Docker. Follow [identity-provider-setup.md](docs/milestone-4/identity-provider-setup.md) once (about 10 minutes): it starts Keycloak with `docker compose` in `keycloak/`, imports the `animal` realm, and creates the test users `adopter1`, `adopter2` and `staff1` (staff role).
+If you run without AppHost (API + Client only), start Keycloak with Docker Compose as described in [identity-provider-setup.md](docs/milestone-4/identity-provider-setup.md) (about 10 minutes). It imports the `animal` realm and creates the test users `adopter1`, `adopter2` and `staff1` (staff role).
 
 The authority, audience and client ID are already in `appsettings.Development.json`. The only value you set yourself is the client secret, which stays out of the repository:
 

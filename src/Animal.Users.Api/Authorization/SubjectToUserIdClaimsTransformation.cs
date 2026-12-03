@@ -1,0 +1,40 @@
+using System.Security.Claims;
+using Animal.Users.Data.Repositories;
+using Microsoft.AspNetCore.Authentication;
+
+namespace Animal.Users.Api.Authorization
+{
+    public sealed class SubjectToUserIdClaimsTransformation(IUserRepository users) : IClaimsTransformation
+    {
+        public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
+        {
+            foreach (var identity in principal.Identities)
+            {
+                foreach (var claim in identity.FindAll(ScopeClaims.LocalUserId).ToList())
+                {
+                    identity.RemoveClaim(claim);
+                }
+            }
+
+            var subject = principal.FindFirst(ScopeClaims.Subject)?.Value;
+            if (string.IsNullOrWhiteSpace(subject))
+            {
+                return principal;
+            }
+
+            var user = await users.GetByExternalIdAsync(subject);
+            if (user is null)
+            {
+                return principal;
+            }
+
+            var subjectIdentity = principal.Identities.FirstOrDefault(candidate => candidate.HasClaim(ScopeClaims.Subject, subject));
+            if (subjectIdentity is not null)
+            {
+                subjectIdentity.AddClaim(new Claim(ScopeClaims.LocalUserId, user.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            }
+
+            return principal;
+        }
+    }
+}
