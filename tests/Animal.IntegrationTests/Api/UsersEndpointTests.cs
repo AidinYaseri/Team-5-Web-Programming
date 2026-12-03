@@ -145,6 +145,33 @@ namespace Animal.IntegrationTests.Api
         }
 
         [Fact]
+        public async Task GetMyProfile_WithForwardedEndUserToken_ReturnsOwnProfile()
+        {
+            var identity = NewIdentity();
+
+            // Simulates Adoptions forwarding the authenticated end-user bearer token as-is.
+            var forwardedToken = _factory.CreateToken(
+                subject: identity.Subject,
+                scopes: ["users.read", "adoptions.read", "adoptions.write"]);
+
+            using var seedClient = _factory.CreateAuthenticatedClient(identity.Subject, ["users.write"]);
+            Assert.Equal(HttpStatusCode.NoContent,
+                (await seedClient.PutAsJsonAsync("/api/users/me", NewRequest(identity.Email))).StatusCode);
+
+            using var forwardedClient = _factory.CreateClient();
+            forwardedClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", forwardedToken);
+
+            var response = await forwardedClient.GetAsync("/api/users/me");
+            var profile = await response.Content.ReadFromJsonAsync<UserResponse>();
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.NotNull(profile);
+            Assert.Equal(identity.Email, profile!.Email);
+            Assert.Equal("Test User", profile.Name);
+        }
+
+        [Fact]
         public async Task MyProfile_WithOnlyOneUsersScope_ReturnsForbiddenForOtherOperation()
         {
             var identity = NewIdentity();

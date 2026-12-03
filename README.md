@@ -90,7 +90,7 @@ In one terminal, start the API:
 dotnet run --project src/Animal.API
 ```
 
-The API listens on `http://localhost:5015` and `https://localhost:7298`. Its OpenAPI document is available at `/openapi/v1.json` in Development.
+The API listens on `http://localhost:5102` and `https://localhost:7298`. Its OpenAPI document is available at `/openapi/v1.json` in Development, and health is available at `/health`.
 
 In a second terminal, start the client:
 
@@ -100,7 +100,13 @@ dotnet run --project src/Animal.Client
 
 The client listens on `http://localhost:5012` and uses `AnimalApi:BaseUrl` from its configuration to reach the API. Browse pets without signing in.
 
-In Visual Studio, you can start both processes together by right-clicking the solution, choosing **Configure Startup Projects**, selecting **Multiple startup projects**, and setting both `Animal.API` and `Animal.Client` to **Start**. The API must be listening on `http://localhost:5015` before the client loads API-backed pages.
+In Visual Studio, you can start both processes together by right-clicking the solution, choosing **Configure Startup Projects**, selecting **Multiple startup projects**, and setting both `Animal.API` and `Animal.Client` to **Start**. The API must be listening on `http://localhost:5102` before the client loads API-backed pages.
+
+You can also run the stack through .NET Aspire AppHost:
+
+```powershell
+dotnet run --project src/Animal.AppHost
+```
 
 ### Sign-in (Keycloak)
 

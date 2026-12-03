@@ -49,6 +49,7 @@ builder.Services.AddProblemDetails(options =>
 });
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
+builder.Services.AddHealthChecks();
 
 // Resource server: validate the provider's access tokens (signature, issuer, audience, lifetime).
 builder.Services
@@ -96,5 +97,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
