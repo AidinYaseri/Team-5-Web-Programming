@@ -649,7 +649,8 @@
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
         "http://localhost:5012/signin-oidc",
-        "https://localhost:7009/signin-oidc"
+        "https://localhost:7009/signin-oidc",
+        "${ANIMAL_CLIENT_URL}/signin-oidc"
       ],
       "webOrigins": [
         "+"
@@ -668,7 +669,7 @@
         "realm_client": "false",
         "client.secret.creation.time": "1794348774",
         "backchannel.logout.session.required": "true",
-        "post.logout.redirect.uris": "https://localhost:7009/signout-callback-oidc##http://localhost:5012/signout-callback-oidc",
+        "post.logout.redirect.uris": "https://localhost:7009/signout-callback-oidc##http://localhost:5012/signout-callback-oidc##${ANIMAL_CLIENT_URL}/signout-callback-oidc",
         "pkce.code.challenge.method": "S256",
         "backchannel.logout.revoke.offline.tokens": "false"
       },

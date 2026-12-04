@@ -15,9 +15,9 @@ The Milestone 5 spec asks the team to agree on service names, project names, Asp
 | D5 | Names, resources and ports | See "Agreed names" below | all |
 | D6 | Aspire version | Aspire **17.0.0** (stable), `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost`, services registered with `AddDotnetProject` | WI-2 |
 | D7 | Identity provider | Keycloak 26.0.7 stays, built from `keycloak/Dockerfile` with the realm baked in, the same image locally and on Azure | WI-2, WI-7 |
-| D8 | Databases | `AddAzureSqlServer(...).RunAsContainer()`: a SQL Server container locally, Azure SQL Database (free offer) on Azure | WI-2, WI-7 |
+| D8 | Databases | SQL Server container locally; on Azure, SQLite inside each service's container, because our subscription can't create Azure SQL (see D8) | WI-2, WI-7 |
 | D9 | Secrets and per-environment values | Aspire parameters (`secret: true`) supplied at deploy time; nothing sensitive in the repo or images | WI-2, WI-7 |
-| D10 | Ingress | External: `client` and `keycloak` only. Internal: `catalog`, `users`, `adoptions` | WI-7 |
+| D10 | Ingress | External: `client` and `keycloak`; the APIs too on Azure, because the express environment can't serve internal HTTPS (see D10) | WI-7 |
 | D11 | Deployment tool | `aspire deploy` to one resource group, torn down after the demo | WI-7, WI-8 |
 | D12 | Tests | Existing tests move with their service; contract tests use the provider's real DTOs; no test calls Azure | WI-3 to WI-6, WI-8 |
 | D13 | Ownership | Aiden: WI-1, WI-2, WI-7 · Darcy: WI-3, WI-4, WI-8 · Chloe: WI-5, WI-6, WI-9 · shared: WI-10 | all |
@@ -107,6 +107,8 @@ Keycloak stays (all of Milestone 4's auth and tests depend on it). The `Aspire.H
 
 `AddAzureSqlServer("sql").RunAsContainer()` with three `AddDatabase` calls. Locally it's a SQL Server container with a data volume. On `aspire deploy` it creates an Azure SQL logical server and three databases on the **free offer** (WI-7 confirms the SKU before deploying). Each service applies its own migrations at startup in Development and Azure. Azure SQL is reached with the Container App's managed identity, so there is no SQL password anywhere.
 
+**Changed during WI-7 (#80):** our Azure for Students subscription refuses to create Azure SQL in every region we tried (`canadacentral`, `westus`, `northcentralus`: "ProvisioningDisabled"). On Azure, each service therefore keeps its data in a SQLite file inside its own container (schema and seed data created at start, one replica, data reset on restart). Locally nothing changes: SQL Server in a container with migrations. Details and the errors are in `deployment.md`.
+
 ## D9: Secrets and per-environment values
 
 | Value | Locally | On Azure |
@@ -120,6 +122,8 @@ Nothing sensitive is committed or baked into an image: no secret, no connection 
 ## D10: Ingress
 
 Only `client` (the user's entry point) and `keycloak` (the browser must reach the sign-in page) get external HTTPS ingress. `catalog`, `users` and `adoptions` are internal: the client calls them from its server, never from the browser, so they don't need to be public. This is a change from the PDF's example ("the called APIs"). It's allowed, because the spec says internal services should stay internal where the design allows it, and our Blazor Server design does.
+
+**Changed during WI-7 (#80):** Azure for Students gives us an "express" Container Apps environment. Its shared proxy has no valid HTTPS certificate for internal addresses (`<app>.internal.<domain>`), and plain HTTP isn't allowed, so an internal API can't be called. The API services therefore get external HTTPS ingress, like the PDF's example. They stay protected the same way as before: every endpoint needs a valid Keycloak token and scope (deny by default), except reading pets and shelters, which are public pages anyway.
 
 ## D11: Deployment and teardown
 

@@ -29,7 +29,9 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 // LocalDB in Development. Override with user-secrets or the ConnectionStrings__AnimalDb environment variable.
 var connectionString = builder.Configuration.GetConnectionString("AnimalDb")
     ?? throw new InvalidOperationException("Connection string 'AnimalDb' is missing.");
-builder.Services.AddAnimalData(connectionString);
+// "Database:Provider" = "Sqlite" is set by the AppHost on Azure only (see AppHost.cs).
+var useSqlite = string.Equals(builder.Configuration["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase);
+builder.Services.AddAnimalData(connectionString, useSqlite);
 
 // Application services. Scoped, like the DbContext they use through the repositories.
 builder.Services.AddScoped<IPetService, PetService>();
@@ -63,10 +65,33 @@ var app = builder.Build();
 
 // The AppHost sets Database:MigrateOnStartup because its SQL container starts empty. It stays off otherwise,
 // so the tests (in-memory SQLite) and a manually managed database are left alone.
-if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+// The SQL Server container can take a moment to accept connections after it reports started, so it tries for
+// about 3 minutes before giving up.
+if (useSqlite)
 {
+    // The migrations are written for SQL Server, so SQLite gets its schema and seed data (shelters and pets)
+    // straight from the model, the same way the integration tests do.
     using var scope = app.Services.CreateScope();
-    scope.ServiceProvider.GetRequiredService<AnimalDbContext>().Database.Migrate();
+    scope.ServiceProvider.GetRequiredService<AnimalDbContext>().Database.EnsureCreated();
+}
+else if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    const int maxAttempts = 18;
+    for (var attempt = 1; ; attempt++)
+    {
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<AnimalDbContext>().Database.Migrate();
+            break;
+        }
+        catch (Exception ex) when (attempt < maxAttempts)
+        {
+            app.Logger.LogWarning("Database migration attempt {Attempt} of {Max} failed ({Error}). Retrying in 10 seconds.",
+                attempt, maxAttempts, ex.Message);
+            Thread.Sleep(TimeSpan.FromSeconds(10));
+        }
+    }
 }
 
 app.UseExceptionHandler();

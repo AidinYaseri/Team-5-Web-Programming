@@ -8,11 +8,23 @@ namespace Animal.Data
     public static class DependencyInjection
     {
         // Registers the DbContext, the unit of work and the repositories. Called once from the API's Program.cs.
-        public static IServiceCollection AddAnimalData(this IServiceCollection services, string connectionString)
+        // SQL Server normally. SQLite on Azure, where our Azure for Students subscription can't create Azure SQL
+        // (docs/milestone-5/deployment.md). The integration tests already run every repository on SQLite.
+        public static IServiceCollection AddAnimalData(this IServiceCollection services, string connectionString, bool useSqlite = false)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
-            services.AddDbContext<AnimalDbContext>(options => options.UseSqlServer(connectionString));
+            services.AddDbContext<AnimalDbContext>(options =>
+            {
+                if (useSqlite)
+                {
+                    options.UseSqlite(connectionString);
+                }
+                else
+                {
+                    options.UseSqlServer(connectionString);
+                }
+            });
             services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AnimalDbContext>());
             services.AddScoped<IPetRepository, PetRepository>();
             services.AddScoped<IShelterRepository, ShelterRepository>();
