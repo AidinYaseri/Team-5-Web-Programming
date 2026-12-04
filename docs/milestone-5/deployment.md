@@ -53,19 +53,19 @@ aspire deploy --clear-cache
 
 It builds the container images, pushes them to the environment's registry, creates the Azure resources and starts the apps. The first run takes several minutes. When it finishes, it prints the public URLs of `client` and `keycloak`.
 
-Save the output as evidence: copy it into `docs/milestone-5/evidence/deploy-output.txt`, after removing any subscription id or secret.
+Save the end of the output (from the step summary down) as evidence in `docs/milestone-5/evidence/deploy-output.txt`. Leave out the tenant and subscription lines, and replace any subscription id with `xxxx`.
 
 ## Check it
 
 1. Open the `client` URL in a private browser window. The pets page loads.
 2. Sign in as `adopter1`: the browser goes to `https://keycloak.<domain>` and comes back signed in.
 3. The API answers only what is public anyway: `https://api.<domain>/api/pets` returns the pets, `https://api.<domain>/api/users/me` returns 401 without a token.
-4. Resource inventory and images (evidence for WI-7):
+4. Sign in as `adopter1`, save the profile once (the Azure database starts empty), apply for a pet and see the notification. Sign in as `staff1` and approve it.
+5. Evidence (resources, container apps and URLs, registry images, HTTP checks), written to `docs/milestone-5/evidence/` without any id or secret:
    ```powershell
-   az resource list -g rg-team5-animal --query "[].{name:name, type:type}" -o table
-   az acr repository list -n (az acr list -g rg-team5-animal --query "[0].name" -o tsv) -o table
-   az containerapp list -g rg-team5-animal --query "[].{name:name, url:properties.configuration.ingress.fqdn, external:properties.configuration.ingress.external}" -o table
+   powershell -ExecutionPolicy Bypass -File docs/milestone-5/evidence/collect-evidence.ps1
    ```
+   Read the files before committing them.
 
 ## Known limitations
 
@@ -103,6 +103,6 @@ This deletes every resource in the group. Check afterwards with `az group exists
 
 | Date | Who | What | Result |
 |---|---|---|---|
-| | Aiden | Trial deploy (current API, client, Keycloak, SQL) | |
+| 2026-12-04 | Aiden | Trial deploy (current API, client, Keycloak) | Success after the fixes in "Problems we hit". Pets, shelters, sign-in, apply, notification and staff approval work on Azure |
 | | | Full deploy (Catalog, Users, Adoptions) | |
 | | (second member) | Redeploy using only this guide | |
