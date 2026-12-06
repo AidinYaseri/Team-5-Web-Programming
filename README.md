@@ -69,7 +69,7 @@ Source diagrams: [service-diagram.mmd](docs/diagrams/service-diagram.mmd) and [s
 
 ## Run with Aspire (Milestone 5)
 
-The Aspire AppHost (`src/Animal.AppHost`) starts everything with one command: Keycloak (built from `keycloak/Dockerfile` with the realm inside), a SQL Server container, the API and the client. Names and decisions: [docs/milestone-5/decisions.md](docs/milestone-5/decisions.md).
+The Aspire AppHost (`src/Animal.AppHost`) starts everything with one command: Keycloak (built from `keycloak/Dockerfile` with the realm inside), a SQL Server container, the API, the Adoptions service and the client. The client reaches each service by its service discovery name (`catalog`, `users`, `adoptions`). Until the Catalog and Users services are added, `catalog` and `users` point at the API. Names and decisions: [docs/milestone-5/decisions.md](docs/milestone-5/decisions.md).
 
 Prerequisites, once per machine: the .NET 10 SDK, **Docker Desktop running**, and the Aspire CLI:
 
@@ -125,7 +125,7 @@ In a second terminal, start the client:
 dotnet run --project src/Animal.Client
 ```
 
-The client listens on `http://localhost:5012` and uses `AnimalApi:BaseUrl` from its configuration to reach the API. Browse pets without signing in.
+The client listens on `http://localhost:5012`. Started this way, it looks for the services at the addresses in the `Services` section of `src/Animal.Client/appsettings.Development.json`: Catalog on `5101`, Users on `5102` and Adoptions on `5103` (decision D5). Until the Catalog and Users services exist, use `aspire run` instead, which points those two at the API for you. Browse pets without signing in.
 
 In Visual Studio, you can start both processes together by right-clicking the solution, choosing **Configure Startup Projects**, selecting **Multiple startup projects**, and setting both `Animal.API` and `Animal.Client` to **Start**. The API must be listening on `http://localhost:5015` before the client loads API-backed pages.
 
