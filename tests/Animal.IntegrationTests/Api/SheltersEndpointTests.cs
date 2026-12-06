@@ -1,7 +1,7 @@
+using Animal.Contracts;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Animal.API.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Animal.IntegrationTests.Api

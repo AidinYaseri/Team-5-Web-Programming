@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Animal.API.Contracts
+namespace Animal.Contracts
 {
     // Body for POST /api/adoptions. The applicant comes from the token, never from the body.
     public class CreateAdoptionRequest

@@ -1,8 +1,9 @@
-using Animal.API.Contracts;
+using Animal.Contracts;
 using Animal.Data.Repositories;
 using Animal.Domain.Entities;
 using Animal.Domain.Exceptions;
 using Animal.Domain.Services;
+using Animal.API.Mapping;
 
 namespace Animal.API.Services
 {
@@ -15,7 +16,7 @@ namespace Animal.API.Services
         public async Task<IReadOnlyList<AppointmentResponse>> GetForUserAsync(int userId, CancellationToken cancellationToken = default)
         {
             var results = await appointments.GetForUserAsync(userId, cancellationToken);
-            return results.Select(AppointmentResponse.FromEntity).ToList();
+            return results.Select(appointment => appointment.ToResponse()).ToList();
         }
 
         public async Task<AppointmentResponse> CreateAsync(int userId, CreateAppointmentRequest request, CancellationToken cancellationToken = default)
@@ -45,7 +46,7 @@ namespace Animal.API.Services
             await notifications.CreateAsync(userId, $"Your visit for pet {request.PetId} is scheduled for {appointment.AppointmentDate:O}.", cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
-            return AppointmentResponse.FromEntity(appointment);
+            return appointment.ToResponse();
         }
 
         public async Task<bool> CancelAsync(int userId, int appointmentId, CancellationToken cancellationToken = default)

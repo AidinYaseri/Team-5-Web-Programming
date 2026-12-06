@@ -1,5 +1,4 @@
-extern alias UsersApi;
-
+using Animal.Contracts;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -13,8 +12,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using UpdateUserRequest = UsersApi::Animal.Users.Api.Contracts.UpdateUserRequest;
-using UserResponse = UsersApi::Animal.Users.Api.Contracts.UserResponse;
 
 namespace Animal.IntegrationTests.Api
 {

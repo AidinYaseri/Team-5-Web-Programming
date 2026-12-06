@@ -1,8 +1,9 @@
-using Animal.API.Contracts;
+using Animal.Contracts;
 using Animal.Data.Repositories;
 using Animal.Domain.Entities;
 using Animal.Domain.Exceptions;
 using Animal.Domain.Services;
+using Animal.API.Mapping;
 
 namespace Animal.API.Services
 {
@@ -14,7 +15,7 @@ namespace Animal.API.Services
         public async Task<IReadOnlyList<NotificationResponse>> GetForUserAsync(int userId, bool unreadOnly, CancellationToken cancellationToken = default)
         {
             var results = await notifications.GetForUserAsync(userId, unreadOnly, cancellationToken);
-            return results.Select(NotificationResponse.FromEntity).ToList();
+            return results.Select(notification => notification.ToResponse()).ToList();
         }
 
         public Task CreateAsync(int userId, string message, CancellationToken cancellationToken = default)

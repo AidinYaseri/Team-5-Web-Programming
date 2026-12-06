@@ -1,9 +1,10 @@
-using Animal.API.Contracts;
+using Animal.Contracts;
 using Animal.Data.Repositories;
 using Animal.Domain.Entities;
 using Animal.Domain.Exceptions;
 using Animal.Domain.Queries;
 using Animal.Domain.Services;
+using Animal.API.Mapping;
 
 namespace Animal.API.Services
 {
@@ -32,13 +33,13 @@ namespace Animal.API.Services
             };
 
             var pets = await _pets.SearchAsync(criteria, cancellationToken);
-            return pets.Select(PetResponse.FromPet).ToList();
+            return pets.Select(pet => pet.ToResponse()).ToList();
         }
 
         public async Task<PetResponse> GetPetAsync(int id, CancellationToken cancellationToken = default)
         {
             var pet = await FindPetAsync(id, cancellationToken);
-            return PetResponse.FromPet(pet);
+            return pet.ToResponse();
         }
 
         public async Task<PetResponse> CreatePetAsync(CreatePetRequest request, CancellationToken cancellationToken = default)
@@ -60,7 +61,7 @@ namespace Animal.API.Services
             _pets.Add(pet);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            return PetResponse.FromPet(pet);
+            return pet.ToResponse();
         }
 
         public async Task UpdatePetAsync(int id, UpdatePetRequest request, CancellationToken cancellationToken = default)

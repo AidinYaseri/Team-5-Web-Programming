@@ -31,15 +31,43 @@ namespace Animal.UnitTests.Architecture
         [Fact]
         public void Api_ReferencesDataAndDomain_ButNotTheClient()
         {
-            Assert.Equal(["Animal.Data", "Animal.Domain"], ProjectReferences("Animal.API"));
+            // Contracts, Security and ServiceDefaults are shared by every service (Milestone 5, D2), not layers.
+            Assert.Equal(
+                ["Animal.Contracts", "Animal.Data", "Animal.Domain", "Animal.Security", "Animal.ServiceDefaults"],
+                ProjectReferences("Animal.API"));
         }
 
         // The client may only use the API's HTTP endpoints, never its assemblies or the database.
+        // Its only project reference is the shared Aspire setup.
         [Fact]
-        public void Client_HasNoProjectReferences()
+        public void Client_ReferencesOnlyServiceDefaults()
         {
-            Assert.Empty(ProjectReferences("Animal.Client"));
+            Assert.Equal(["Animal.ServiceDefaults"], ProjectReferences("Animal.Client"));
             Assert.DoesNotContain(PackageReferences("Animal.Client"), p => p.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // The shared DTOs carry no logic: no project and no package, so a service can use them
+        // without depending on another service's Domain or on EF Core.
+        [Fact]
+        public void Contracts_HaveNoReferences()
+        {
+            Assert.Empty(ProjectReferences("Animal.Contracts"));
+            Assert.Empty(PackageReferences("Animal.Contracts"));
+        }
+
+        // Shared token validation must not depend on any service, its data or EF Core.
+        [Fact]
+        public void Security_ReferencesNoProject_AndNoEntityFramework()
+        {
+            Assert.Empty(ProjectReferences("Animal.Security"));
+            Assert.DoesNotContain(PackageReferences("Animal.Security"), p => p.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Service defaults are shared by every service, so they must not depend on any of them.
+        [Fact]
+        public void ServiceDefaults_ReferencesNoOtherProject()
+        {
+            Assert.Empty(ProjectReferences("Animal.ServiceDefaults"));
         }
 
         private static XDocument LoadProject(string name) =>

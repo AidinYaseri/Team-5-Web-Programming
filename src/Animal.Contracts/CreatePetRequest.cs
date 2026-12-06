@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Animal.API.Contracts
+namespace Animal.Contracts
 {
-    // Body for PUT /api/pets/{id}. Replaces every field of the pet.
-    public class UpdatePetRequest
+    // Body for POST /api/pets. The Id is chosen by the database, so it isn't part of the request.
+    public class CreatePetRequest
     {
         [Required]
         [StringLength(100)]
@@ -19,7 +19,7 @@ namespace Animal.API.Contracts
         [Range(0, 100)]
         public int Age { get; set; }
 
-        public bool IsAvailable { get; set; }
+        public bool IsAvailable { get; set; } = true;
 
         [Range(1, int.MaxValue)]
         public int ShelterId { get; set; }

@@ -1,9 +1,11 @@
 using Animal.API.Contracts;
+using Animal.Contracts;
 using Animal.Data.Repositories;
 using Animal.Domain.Entities;
 using Animal.Domain.Enums;
 using Animal.Domain.Exceptions;
 using Animal.Domain.Services;
+using Animal.API.Mapping;
 
 namespace Animal.API.Services
 {
@@ -55,7 +57,7 @@ namespace Animal.API.Services
             await _notifications.CreateAsync(userId, $"We received your application to adopt {pet.Name}.", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            return AdoptionResponse.FromApplication(application, pet.Name);
+            return application.ToResponse(pet.Name);
         }
 
         public async Task<List<AdoptionResponse>> GetMineAsync(int userId, CancellationToken cancellationToken = default)
@@ -124,6 +126,6 @@ namespace Animal.API.Services
         }
 
         private static AdoptionResponse ToResponse(AdoptionWithPet result) =>
-            AdoptionResponse.FromApplication(result.Application, result.PetName);
+            result.Application.ToResponse(result.PetName);
     }
 }

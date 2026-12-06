@@ -639,6 +639,7 @@
     {
       "id": "dc67ee3a-4d0a-4981-828d-e210381a0f79",
       "clientId": "animal-client",
+      "secret": "${ANIMAL_CLIENT_SECRET}",
       "name": "Animal Adoption client (Blazor)",
       "rootUrl": "",
       "adminUrl": "",
@@ -2552,6 +2553,13 @@
     {
       "username": "adopter1",
       "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ANIMAL_ADOPTER_PASSWORD}",
+          "temporary": false
+        }
+      ],
       "firstName": "Ada",
       "lastName": "Adopter",
       "email": "adopter1@example.test",
@@ -2563,6 +2571,13 @@
     {
       "username": "adopter2",
       "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ANIMAL_ADOPTER_PASSWORD}",
+          "temporary": false
+        }
+      ],
       "firstName": "Ben",
       "lastName": "Adopter",
       "email": "adopter2@example.test",
@@ -2574,6 +2589,13 @@
     {
       "username": "staff1",
       "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ANIMAL_STAFF_PASSWORD}",
+          "temporary": false
+        }
+      ],
       "firstName": "Sky",
       "lastName": "Staff",
       "email": "staff1@example.test",

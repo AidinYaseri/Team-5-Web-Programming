@@ -1,6 +1,7 @@
-using Animal.API.Authorization;
 using Animal.API.Contracts;
 using Animal.API.Services;
+using Animal.Contracts;
+using Animal.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

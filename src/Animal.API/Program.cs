@@ -2,16 +2,18 @@ using Animal.API.Authorization;
 using Animal.API.ErrorHandling;
 using Animal.API.Services;
 using Animal.Data;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
+using Animal.Data.Context;
+using Animal.Security;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Aspire service defaults: health checks, telemetry, resilience and service discovery (Milestone 5).
+builder.AddServiceDefaults();
 
 // Add services to the container.
 
 builder.Services.AddControllers();
-builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(TimeProvider.System);
 
 // Only needed if a browser calls the API directly; the Blazor client calls it from its server.
@@ -37,7 +39,6 @@ builder.Services.AddScoped<IProfilePictureService, ProfilePictureService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IAdoptionService, AdoptionService>();
-builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
 builder.Services.AddProblemDetails(options =>
 {
@@ -49,38 +50,24 @@ builder.Services.AddProblemDetails(options =>
 });
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
-builder.Services.AddHealthChecks();
 
-// Resource server: validate the provider's access tokens (signature, issuer, audience, lifetime).
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.Authority = builder.Configuration["Authentication:Authority"]
-            ?? throw new InvalidOperationException("Authentication authority is missing.");
-        options.Audience = builder.Configuration["Authentication:Audience"]
-            ?? throw new InvalidOperationException("Authentication audience is missing.");
-        // A local provider such as Keycloak may run on plain http in Development only.
-        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
-        options.MapInboundClaims = false;
-        options.TokenValidationParameters.ValidateIssuerSigningKey = true;
-        options.TokenValidationParameters.ValidateIssuer = true;
-        options.TokenValidationParameters.ValidateAudience = true;
-        options.TokenValidationParameters.ValidateLifetime = true;
-        // The default allows tokens up to 5 minutes past their expiry; keep only a small margin for clock drift.
-        options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
-        // Keycloak signs access tokens with RS256. Refuse every other algorithm, including "none".
-        options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.RsaSha256];
-    });
-
-// Adds the local user id for the token's sub, so services can work with Users.Id.
-builder.Services.AddTransient<IClaimsTransformation, SubjectToUserIdClaimsTransformation>();
-builder.Services.AddAuthorization(AuthorizationPolicies.Configure);
+// Resource server: token validation, scope policies and the current user, shared by every service (Animal.Security).
+builder.AddAnimalSecurity();
+// This service owns the Users table, so it maps the token's sub to the local user id itself.
+builder.Services.AddUserIdResolver<RepositoryUserIdResolver>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+// The AppHost sets Database:MigrateOnStartup because its SQL container starts empty. It stays off otherwise,
+// so the tests (in-memory SQLite) and a manually managed database are left alone.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AnimalDbContext>().Database.Migrate();
+}
 
 app.UseExceptionHandler();
 
@@ -97,6 +84,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapDefaultEndpoints();
 
 app.Run();

@@ -9,7 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
     <!-- SkiaSharp ships the Windows/macOS native library; Linux (CI on Ubuntu, containers) needs this one too. -->
@@ -19,6 +18,12 @@
   <ItemGroup>
     <ProjectReference Include="..\Animal.Domain\Animal.Domain.csproj" />
     <ProjectReference Include="..\Animal.Data\Animal.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Animal.Contracts\Animal.Contracts.csproj" />
+    <ProjectReference Include="..\Animal.Security\Animal.Security.csproj" />
+    <ProjectReference Include="..\Animal.ServiceDefaults\Animal.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

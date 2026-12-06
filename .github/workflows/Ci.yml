@@ -4,12 +4,32 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, feature/milestone-3-layered-service-development, feature/milestone-4-security]
+    branches: [main, feature/milestone-3-layered-service-development, feature/milestone-4-security, feature/milestone-5-aspire-azure]
 
 permissions:
   contents: read
 
 jobs:
+  # Milestone 5 (D9): no secret, connection string or key may be committed. On a pull request this scans only
+  # the PR's own commits, so the fake values planted in older leak tests are not re-reported.
+  secret-scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The action lists the PR's commits through the GitHub API.
+      pull-requests: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan the PR's commits for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build:
     runs-on: ubuntu-latest
 

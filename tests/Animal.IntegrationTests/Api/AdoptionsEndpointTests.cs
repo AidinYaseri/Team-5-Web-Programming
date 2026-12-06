@@ -1,6 +1,6 @@
+using Animal.Contracts;
 using System.Net;
 using System.Net.Http.Json;
-using Animal.API.Contracts;
 using Animal.Data.Context;
 using Animal.Domain.Entities;
 using Animal.Domain.Enums;

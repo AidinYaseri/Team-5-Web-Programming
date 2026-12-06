@@ -7,6 +7,9 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Aspire service defaults: health checks, telemetry, resilience and service discovery (Milestone 5).
+builder.AddServiceDefaults();
+
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
 
@@ -130,4 +133,5 @@ app.MapPost("/auth/logout", async (HttpContext context) =>
 }).AllowAnonymous();
 
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.MapDefaultEndpoints();
 app.Run();

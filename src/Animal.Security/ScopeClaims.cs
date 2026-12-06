@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace Animal.API.Authorization
+namespace Animal.Security
 {
     public static class ScopeClaims
     {
