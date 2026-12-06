@@ -52,3 +52,6 @@ Thumbs.db
 
 # Patch files used to move changes between machines. Apply them, never commit them.
 *.patch
+
+# SQL scripts written by the CI migration check (Ci.yml). Generated, never committed.
+migrations*.sql
