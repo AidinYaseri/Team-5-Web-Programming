@@ -1,8 +1,11 @@
 name: CI
 
 on:
+  # Also on pushes to the Milestone 5 branch, so direct pushes and merged PRs get built and tested there too.
   push:
-    branches: [main]
+    branches: [main, feature/milestone-5-aspire-azure]
+  # "Run workflow" button on the Actions tab, to rerun CI on any branch by hand.
+  workflow_dispatch:
   pull_request:
     branches: [main, feature/milestone-3-layered-service-development, feature/milestone-4-security, feature/milestone-5-aspire-azure]
 
