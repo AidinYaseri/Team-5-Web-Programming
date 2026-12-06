@@ -8,7 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-	<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
 	<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
 	<PackageReference Include="SkiaSharp" Version="2.88.9" />
 	<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.9" />
@@ -17,6 +16,9 @@
   <ItemGroup>
 	<ProjectReference Include="..\Animal.Users.Domain\Animal.Users.Domain.csproj" />
 	<ProjectReference Include="..\Animal.Users.Data\Animal.Users.Data.csproj" />
+	<ProjectReference Include="..\Animal.Contracts\Animal.Contracts.csproj" />
+	<ProjectReference Include="..\Animal.Security\Animal.Security.csproj" />
+	<ProjectReference Include="..\Animal.ServiceDefaults\Animal.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

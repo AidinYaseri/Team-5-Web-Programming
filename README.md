@@ -69,7 +69,7 @@ Source diagrams: [service-diagram.mmd](docs/diagrams/service-diagram.mmd) and [s
 
 ## Run with Aspire (Milestone 5)
 
-The Aspire AppHost (`src/Animal.AppHost`) starts everything with one command: Keycloak (built from `keycloak/Dockerfile` with the realm inside), a SQL Server container, the API and the client. Names and decisions: [docs/milestone-5/decisions.md](docs/milestone-5/decisions.md).
+The Aspire AppHost (`src/Animal.AppHost`) starts everything with one command: Keycloak (built from `keycloak/Dockerfile` with the realm inside), a SQL Server container, the API, the Users service and the client. Names and decisions: [docs/milestone-5/decisions.md](docs/milestone-5/decisions.md).
 
 Prerequisites, once per machine: the .NET 10 SDK, **Docker Desktop running**, and the Aspire CLI:
 
@@ -117,7 +117,9 @@ In one terminal, start the API:
 dotnet run --project src/Animal.API
 ```
 
-The API listens on `http://localhost:5102` and `https://localhost:7298`. Its OpenAPI document is available at `/openapi/v1.json` in Development, and health is available at `/health`.
+The API listens on `http://localhost:5015` and `https://localhost:7298`. Its OpenAPI document is available at `/openapi/v1.json` in Development, and health is available at `/health`.
+
+The Users service listens on `http://localhost:5102`, keeps its profiles in SQLite (`users.db` in Development) and exposes `/health` and `/alive` too.
 
 In a second terminal, start the client:
 
@@ -127,7 +129,7 @@ dotnet run --project src/Animal.Client
 
 The client listens on `http://localhost:5012` and uses `AnimalApi:BaseUrl` from its configuration to reach the API. Browse pets without signing in.
 
-In Visual Studio, you can start both processes together by right-clicking the solution, choosing **Configure Startup Projects**, selecting **Multiple startup projects**, and setting both `Animal.API` and `Animal.Client` to **Start**. The API must be listening on `http://localhost:5102` before the client loads API-backed pages.
+In Visual Studio, you can start both processes together by right-clicking the solution, choosing **Configure Startup Projects**, selecting **Multiple startup projects**, and setting both `Animal.API` and `Animal.Client` to **Start**. The API must be listening on `http://localhost:5015` before the client loads API-backed pages.
 
 You can also run the stack through .NET Aspire AppHost:
 
@@ -135,12 +137,12 @@ You can also run the stack through .NET Aspire AppHost:
 dotnet run --project src/Animal.AppHost
 ```
 
-AppHost starts SQL Server, Keycloak, the API and the Blazor client together. The Keycloak container imports `keycloak/animal-realm.json` automatically (`--import-realm`), so the `animal` realm and clients are available on first start.
+AppHost starts SQL Server, Keycloak, the API, the Users service and the Blazor client together. The Keycloak container imports `keycloak/animal-realm.json` automatically (`--import-realm`), so the `animal` realm and clients are available on first start.
 
 Quick smoke check after AppHost starts:
 
 ```powershell
-Invoke-WebRequest http://localhost:5102/health -UseBasicParsing
+Invoke-WebRequest http://localhost:5015/health -UseBasicParsing
 ```
 
 AppHost uses development-only defaults for `sql-password` and `keycloak-admin-password`. Override them with your own values before sharing the environment.

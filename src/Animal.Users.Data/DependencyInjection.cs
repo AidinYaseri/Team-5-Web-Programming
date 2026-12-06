@@ -11,7 +11,7 @@ namespace Animal.Users.Data
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
-            services.AddDbContext<UsersDbContext>(options => options.UseSqlServer(connectionString));
+            services.AddDbContext<UsersDbContext>(options => options.UseSqlite(connectionString));
             services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UsersDbContext>());
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IProfilePictureStore, ProfilePictureStore>();

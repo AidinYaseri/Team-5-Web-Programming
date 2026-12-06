@@ -1,22 +1,33 @@
+using Animal.Security;
 using Animal.Users.Api.Authorization;
 using Animal.Users.Api.ErrorHandling;
 using Animal.Users.Api.Services;
 using Animal.Users.Data;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
+using Animal.Users.Data.Context;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-builder.Services.AddHttpContextAccessor();
+// Aspire service defaults: /health and /alive, telemetry, resilience and service discovery (Milestone 5).
+builder.AddServiceDefaults();
 
-var connectionString = builder.Configuration.GetConnectionString("UsersDb")
-    ?? throw new InvalidOperationException("Connection string 'UsersDb' is missing.");
+// Token validation, scope policies and the current user, shared by every service (Animal.Security).
+builder.AddAnimalSecurity();
+// This service owns the Users table, so it maps the token's sub to the local user id itself (D4).
+builder.Services.AddUserIdResolver<RepositoryUserIdResolver>();
+
+builder.Services.AddControllers();
+
+// SQLite. Under the AppHost the file lives on the users-data volume (a local store when running,
+// an Azure Files share mounted at /data when deployed); on its own it uses the connection string.
+var dataDirectory = builder.Configuration["USERS_DATA_DIR"];
+var connectionString = string.IsNullOrWhiteSpace(dataDirectory)
+    ? builder.Configuration.GetConnectionString("UsersDb")
+        ?? throw new InvalidOperationException("Connection string 'UsersDb' is missing.")
+    : $"Data Source={Path.Combine(dataDirectory, "users.db")}";
 builder.Services.AddAnimalUsersData(connectionString);
 
 builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
 builder.Services.AddProblemDetails(options =>
 {
@@ -28,31 +39,18 @@ builder.Services.AddProblemDetails(options =>
 });
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
-builder.Services.AddHealthChecks();
 
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.Authority = builder.Configuration["Authentication:Authority"]
-            ?? throw new InvalidOperationException("Authentication authority is missing.");
-        options.Audience = builder.Configuration["Authentication:Audience"]
-            ?? throw new InvalidOperationException("Authentication audience is missing.");
-        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
-        options.MapInboundClaims = false;
-        options.TokenValidationParameters.ValidateIssuerSigningKey = true;
-        options.TokenValidationParameters.ValidateIssuer = true;
-        options.TokenValidationParameters.ValidateAudience = true;
-        options.TokenValidationParameters.ValidateLifetime = true;
-        options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
-        options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.RsaSha256];
-    });
-
-builder.Services.AddTransient<IClaimsTransformation, SubjectToUserIdClaimsTransformation>();
-builder.Services.AddAuthorization(AuthorizationPolicies.Configure);
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+// The AppHost sets Database:MigrateOnStartup because the database starts empty, the same setup as the API.
+// It stays off otherwise, so the tests (in-memory SQLite) and a manually managed database are left alone.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<UsersDbContext>().Database.Migrate();
+}
 
 app.UseExceptionHandler();
 
@@ -66,7 +64,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapDefaultEndpoints();
 
 app.Run();
 

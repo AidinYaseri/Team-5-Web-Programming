@@ -29,7 +29,7 @@ README.md                       Architecture, diagrams, getting started, team co
 
 Project references (keep them one-way): `Animal.API → Animal.Domain, Animal.Data` and `Animal.Data → Animal.Domain`. `Animal.Domain` must never reference `API` or `Data`. `Animal.Client` has no project references at all. `tests/Animal.UnitTests/Architecture/LayerDependencyTests.cs` fails the build if these rules are broken.
 
-Key config: `src/Animal.API/appsettings.json` and `appsettings.Development.json`. The dev URLs are `http://localhost:5102` and `https://localhost:7298`.
+Key config: `src/Animal.API/appsettings.json` and `appsettings.Development.json`. The dev URLs are `http://localhost:5015` and `https://localhost:7298`.
 
 ## 3. Development rules
 

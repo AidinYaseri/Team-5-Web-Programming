@@ -8,10 +8,10 @@ namespace Animal.Users.Data.Context
         public UsersDbContext CreateDbContext(string[] args)
         {
             var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__UsersDb")
-                ?? "Server=(localdb)\\mssqllocaldb;Database=AnimalUsers;Trusted_Connection=True;TrustServerCertificate=True";
+                ?? "Data Source=users.db";
 
             var optionsBuilder = new DbContextOptionsBuilder<UsersDbContext>();
-            optionsBuilder.UseSqlServer(connectionString);
+            optionsBuilder.UseSqlite(connectionString);
 
             return new UsersDbContext(optionsBuilder.Options);
         }

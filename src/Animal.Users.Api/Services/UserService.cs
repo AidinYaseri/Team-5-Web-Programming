@@ -1,4 +1,5 @@
-using Animal.Users.Api.Contracts;
+using Animal.Contracts;
+using Animal.Users.Api.Mapping;
 using Animal.Users.Data.Repositories;
 using Animal.Users.Domain.Entities;
 using Animal.Users.Domain.Exceptions;
@@ -27,7 +28,7 @@ namespace Animal.Users.Api.Services
             var user = await GetRequiredUserAsync(subject, cancellationToken);
             var hasPicture = await _profilePictures.ExistsAsync(user.Id, cancellationToken);
 
-            return UserResponse.FromUser(user, hasPicture);
+            return user.ToResponse(hasPicture);
         }
 
         public async Task SaveMyProfilePictureAsync(string subject, string contentType, byte[] bytes, CancellationToken cancellationToken = default)

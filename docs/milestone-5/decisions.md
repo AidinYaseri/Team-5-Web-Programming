@@ -15,7 +15,7 @@ The Milestone 5 spec asks the team to agree on service names, project names, Asp
 | D5 | Names, resources and ports | See "Agreed names" below | all |
 | D6 | Aspire version | Aspire **17.0.0** (stable), `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost`, services registered with `AddDotnetProject` | WI-2 |
 | D7 | Identity provider | Keycloak 26.0.7 stays, built from `keycloak/Dockerfile` with the realm baked in, the same image locally and on Azure | WI-2, WI-7 |
-| D8 | Databases | `AddAzureSqlServer(...).RunAsContainer()`: a SQL Server container locally, Azure SQL Database (free offer) on Azure | WI-2, WI-7 |
+| D8 | Databases | `AddAzureSqlServer(...).RunAsContainer()`: a SQL Server container locally, Azure SQL Database (free offer) on Azure. Users keeps SQLite on an Azure Files share | WI-2, WI-4, WI-7 |
 | D9 | Secrets and per-environment values | Aspire parameters (`secret: true`) supplied at deploy time; nothing sensitive in the repo or images | WI-2, WI-7 |
 | D10 | Ingress | External: `client` and `keycloak` only. Internal: `catalog`, `users`, `adoptions` | WI-7 |
 | D11 | Deployment tool | `aspire deploy` to one resource group, torn down after the demo | WI-7, WI-8 |
@@ -106,6 +106,8 @@ Keycloak stays (all of Milestone 4's auth and tests depend on it). The `Aspire.H
 ## D8: Databases
 
 `AddAzureSqlServer("sql").RunAsContainer()` with three `AddDatabase` calls. Locally it's a SQL Server container with a data volume. On `aspire deploy` it creates an Azure SQL logical server and three databases on the **free offer** (WI-7 confirms the SKU before deploying). Each service applies its own migrations at startup in Development and Azure. Azure SQL is reached with the Container App's managed identity, so there is no SQL password anywhere.
+
+WI-4 (the Users service) does not use Azure SQL. It owns one SQLite file on the `users-data` volume: a local Aspire store directory under `aspire run`, and an Azure Files share mounted at `/data` on Azure (`.WithVolume("users-data", "/data", "USERS_DATA_DIR")`). The AppHost passes the directory in `USERS_DATA_DIR`, and Users applies its migrations at startup with `Database__MigrateOnStartup`, the same startup setup as the API.
 
 ## D9: Secrets and per-environment values
 

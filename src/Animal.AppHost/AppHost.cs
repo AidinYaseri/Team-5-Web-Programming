@@ -2,6 +2,9 @@
 // Run with `aspire run` from the repository root. Names here must match docs/milestone-5/decisions.md (D5).
 var builder = DistributedApplication.CreateBuilder(args);
 
+// Azure Container Apps environment for `aspire publish` / `aspire deploy` (WI-7). Nothing is deployed by publishing.
+builder.AddAzureContainerAppEnvironment("aca-env");
+
 // Secrets (D9). Locally they come from this project's user-secrets ("Parameters:<name>"), or the
 // dashboard asks for them on first run. `aspire deploy` asks for them and stores them as Container App secrets.
 var clientSecret = builder.AddParameter("keycloak-client-secret", secret: true);
@@ -39,9 +42,21 @@ var api = builder.AddDotnetProject("api", "../Animal.API/Animal.API.csproj")
     // The SQL container starts empty, so the API applies its migrations when it starts.
     .WithEnvironment("Database__MigrateOnStartup", "true");
 
+// Users (WI-4) owns its profiles and profile pictures in SQLite. The volume is a local Aspire store directory
+// when running and an Azure Files share on Azure, so the file survives a restart; the same database setup as
+// the API, with its connection string passed by the AppHost instead of a server resource (D8).
+var users = builder.AddDotnetProject("users", "../Animal.Users.Api/Animal.Users.Api.csproj")
+    .WithVolume("users-data", "/data", "USERS_DATA_DIR")
+    .WaitFor(keycloak)
+    .WithEnvironment("Authentication__Authority", authority)
+    // The volume starts empty, so Users applies its migrations when it starts.
+    .WithEnvironment("Database__MigrateOnStartup", "true");
+
 builder.AddDotnetProject("client", "../Animal.Client/Animal.Client.csproj")
     .WithReference(api)
+    .WithReference(users)
     .WaitFor(api)
+    .WaitFor(users)
     .WaitFor(keycloak)
     // Service discovery resolves "api" to wherever the AppHost started it, instead of a fixed localhost port.
     .WithEnvironment("AnimalApi__BaseUrl", "https+http://api")

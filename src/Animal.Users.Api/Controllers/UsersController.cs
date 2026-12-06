@@ -1,5 +1,5 @@
-using Animal.Users.Api.Authorization;
-using Animal.Users.Api.Contracts;
+using Animal.Contracts;
+using Animal.Security;
 using Animal.Users.Api.Filters;
 using Animal.Users.Api.Services;
 using Animal.Users.Domain.Exceptions;
