@@ -162,14 +162,16 @@ else
         .WithEnvironment("services__users__http__0", api.GetEndpoint("http"));
 }
 
+// The Blazor client (WI-6). Its typed API clients call "catalog", "users" and "adoptions" by service discovery name;
+// tokens stay in its server-side session (Milestone 4, D4). Public, so the browser can reach it (D10).
 var client = builder.AddDotnetProject("client", "../Animal.Client/Animal.Client.csproj")
-    .WithReference(api)
-    .WaitFor(api)
     .WaitFor(keycloak)
-    // Locally, service discovery resolves "api" to wherever it runs. On Azure, the API's public HTTPS address.
-    .WithEnvironment("AnimalApi__BaseUrl", isPublish
-        ? ReferenceExpression.Create($"https://api.{acaDomain}/")
-        : ReferenceExpression.Create($"https+http://api"))
+    .WaitFor(adoptions)
+    // TEMPORARY, until WI-3 (catalog) and WI-4 (users) are registered here: the current API still serves pets,
+    // shelters and the profile, so "catalog" and "users" point at it. Then replace this WaitFor and the
+    // services__catalog / services__users lines below with .WithReference(catalog).WithReference(users) locally,
+    // and https://catalog.{domain} / https://users.{domain} on Azure.
+    .WaitFor(api)
     .WithEnvironment("Authentication__Authority", authority)
     // Only appsettings.Development.json has it, so without this sign-in is turned off on Azure (Production).
     .WithEnvironment("Authentication__ClientId", "animal-client")
@@ -179,6 +181,11 @@ var client = builder.AddDotnetProject("client", "../Animal.Client/Animal.Client.
 if (isPublish)
 {
     client
+        // On Azure the services are reached at their public HTTPS addresses (D10, changed): the express
+        // environment can't serve internal HTTPS, so WithReference's internal addresses wouldn't work.
+        .WithEnvironment("services__catalog__https__0", ReferenceExpression.Create($"https://api.{acaDomain}"))
+        .WithEnvironment("services__users__https__0", ReferenceExpression.Create($"https://api.{acaDomain}"))
+        .WithEnvironment("services__adoptions__https__0", ReferenceExpression.Create($"https://adoptions.{acaDomain}"))
         // Behind the ingress, use the original https scheme and host when building the sign-in redirect URL.
         .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
         // Sign-in sessions live in this process's memory (Milestone 4, D5): one replica, never scaled to zero.
@@ -187,6 +194,13 @@ if (isPublish)
             OneReplica(app);
             NoDotnetRuntimeSettings(app);
         });
+}
+else
+{
+    client
+        .WithReference(adoptions)
+        .WithEnvironment("services__catalog__http__0", api.GetEndpoint("http"))
+        .WithEnvironment("services__users__http__0", api.GetEndpoint("http"));
 }
 
 builder.Build().Run();
