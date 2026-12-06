@@ -14,5 +14,7 @@ services:
       ANIMAL_CLIENT_SECRET: ${ANIMAL_CLIENT_SECRET:?Set ANIMAL_CLIENT_SECRET in keycloak/.env}
       ANIMAL_ADOPTER_PASSWORD: ${ANIMAL_ADOPTER_PASSWORD:?Set ANIMAL_ADOPTER_PASSWORD in keycloak/.env}
       ANIMAL_STAFF_PASSWORD: ${ANIMAL_STAFF_PASSWORD:?Set ANIMAL_STAFF_PASSWORD in keycloak/.env}
+      # The client's address, added to the realm's redirect URIs. Locally it is the client on port 5012.
+      ANIMAL_CLIENT_URL: ${ANIMAL_CLIENT_URL:-http://localhost:5012}
     ports:
       - "8080:8080"
