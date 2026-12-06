@@ -24,10 +24,17 @@ namespace Animal.Adoptions.IntegrationTests.TestDoubles
         // Kept open for the factory's lifetime: an in-memory SQLite database disappears when its last connection closes.
         private readonly SqliteConnection _connection = new("DataSource=:memory:");
         private readonly TestTokenFactory _tokenFactory = new();
+        private readonly Action<IServiceCollection>? _configureTestServices;
 
         public AdoptionsApiFactory()
         {
             _connection.Open();
+        }
+
+        // For a test that needs to swap one more service, for example a fixed TimeProvider.
+        internal AdoptionsApiFactory(Action<IServiceCollection> configureTestServices) : this()
+        {
+            _configureTestServices = configureTestServices;
         }
 
         public FakeServicesHandler OtherServices { get; } = new();
@@ -69,6 +76,8 @@ namespace Animal.Adoptions.IntegrationTests.TestDoubles
                     options.TokenValidationParameters.IssuerSigningKey = signingKey;
                     options.TokenValidationParameters.IssuerSigningKeys = [signingKey];
                 });
+
+                _configureTestServices?.Invoke(services);
             });
         }
 
