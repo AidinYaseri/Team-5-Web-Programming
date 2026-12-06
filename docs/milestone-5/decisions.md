@@ -62,6 +62,7 @@ tests/
 - Each service has its own `DbContext` (`CatalogDbContext`, `UsersDbContext`, `AdoptionsDbContext`), its own migrations starting from a fresh `InitialCreate`, and its own database (`catalogdb`, `usersdb`, `adoptionsdb`).
 - Foreign keys that crossed a boundary are removed: `AdoptionApplications.PetId`, `Appointments.PetId` and `Appointments.ShelterId` become plain ids that Adoptions checks through the Catalog API. `UserId` columns stay integers (D4).
 - The seed data moves with its table: shelters and pets go to Catalog.
+- An adoption application keeps a copy of the pet's name, taken from Catalog when the application is created (there's no Pets table in Adoptions to join with). The copy is a record of what was applied for, so a pet renamed later keeps its old name on existing applications. That's expected, not a bug.
 - Integration tests keep using in-memory SQLite, one database per service.
 
 ## D4: Calls between services
@@ -69,10 +70,14 @@ tests/
 | From | To | Call | Token |
 |---|---|---|---|
 | Adoptions | Catalog | `GET /api/pets/{id}` to check the pet exists and get its name and shelter | none (the endpoint is anonymous) |
-| Adoptions | Users | `GET /api/users/me` to turn the caller's `sub` into the local user id (replaces the claims transformation that read the Users table directly) | the caller's own access token, forwarded |
+| Adoptions | Users | `GET /api/users/me` to turn the caller's `sub` into the local user id (replaces the claims transformation that read the Users table directly) | the caller's own access token, forwarded (it must carry `users.read`, which the client always requests) |
+| Adoptions | Catalog | On approval: `PUT /api/pets/{id}` with the pet's current fields and `isAvailable: false`, so Catalog's list stops showing an adopted pet (Milestone 4 did this in the same transaction) | the approving staff member's token, forwarded (staff tokens have `pets.write` and the staff role, the same people allowed to edit pets) |
 
 - Clients use service discovery (`https+http://catalog`, `https+http://users`), never hard-coded `localhost` ports.
 - A failed or slow call becomes the Milestone 4 generic failure (503 for a timeout, 500 otherwise), with nothing saved.
+- On approval, Adoptions calls Catalog **first** and saves the approval only if that worked. If the save then fails, the pet is already shown as unavailable while the application is still pending; approving again fixes it (setting `isAvailable: false` twice does nothing more). That's the trade-off of not sharing a database, and it's simpler than a message queue at our size.
+- `PUT` replaces every field, so a staff edit to the same pet at the exact same moment could be overwritten. Accepted for this milestone. A small `availability` endpoint in Catalog would remove that risk if we have time.
+- Until WI-3 and WI-4 are in the AppHost, Adoptions' `catalog` and `users` names point at the old `api`, which still answers both calls. The two lines are marked in `AppHost.cs` and get swapped when each service lands.
 - Contract tests feed the Adoptions clients JSON produced by the real Catalog and Users DTOs (the check we added to our code-review agent in Milestone 4 Part 2).
 - Every service still validates the token itself (signature, issuer, audience, lifetime) and checks its own scopes and staff role.
 
