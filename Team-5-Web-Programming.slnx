@@ -3,6 +3,7 @@
     <Project Path="tests/Animal.IntegrationTests/Animal.IntegrationTests.csproj" />
     <Project Path="tests/Animal.UnitTests/Animal.UnitTests.csproj" />
   </Folder>
+  <Project Path="src/Animal.Adoptions.Data/Animal.Adoptions.Data.csproj" />
   <Project Path="src/Animal.Adoptions.Domain/Animal.Adoptions.Domain.csproj" />
   <Project Path="src/Animal.API/Animal.API.csproj" />
   <Project Path="src/Animal.AppHost/Animal.AppHost.csproj" />
