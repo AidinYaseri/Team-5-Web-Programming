@@ -112,6 +112,8 @@ Keycloak stays (all of Milestone 4's auth and tests depend on it). The `Aspire.H
 
 `AddAzureSqlServer("sql").RunAsContainer()` with three `AddDatabase` calls. Locally it's a SQL Server container with a data volume. On `aspire deploy` it creates an Azure SQL logical server and three databases on the **free offer** (WI-7 confirms the SKU before deploying). Each service applies its own migrations at startup in Development and Azure. Azure SQL is reached with the Container App's managed identity, so there is no SQL password anywhere.
 
+**Users (WI-4, #77)** uses SQLite everywhere, so its migrations are SQLite migrations: a file on the `users-data` volume under `aspire run`, `users.db` when started on its own, and `/tmp/users.db` on Azure (the express environment can't mount Azure Files).
+
 **Changed during WI-7 (#80):** our Azure for Students subscription refuses to create Azure SQL in every region we tried (`canadacentral`, `westus`, `northcentralus`: "ProvisioningDisabled"). On Azure, each service therefore keeps its data in a SQLite file inside its own container (schema and seed data created at start, one replica, data reset on restart). Locally nothing changes: SQL Server in a container with migrations. Details and the errors are in `deployment.md`.
 
 ## D9: Secrets and per-environment values

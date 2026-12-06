@@ -123,6 +123,33 @@ else
         .WithEnvironment("Database__MigrateOnStartup", "true");
 }
 
+// Users (WI-4, #77): profiles and profile pictures, in SQLite (D8). Locally the file is on the users-data volume,
+// so profiles survive a restart. On Azure the express environment can't mount Azure Files, so the file is in /tmp
+// like the API's and resets when the container restarts (deployment.md, Known limitations).
+var users = builder.AddDotnetProject("users", "../Animal.Users.Api/Animal.Users.Api.csproj")
+    .WaitFor(keycloak)
+    .WithEnvironment("Authentication__Authority", authority)
+    .WithEnvironment("Authentication__Audience", "animal-api")
+    // The database starts empty, so Users applies its (SQLite) migrations when it starts.
+    .WithEnvironment("Database__MigrateOnStartup", "true");
+
+if (isPublish)
+{
+    // Public on Azure for the same reason as the API (D10).
+    users
+        .WithExternalHttpEndpoints()
+        .WithEnvironment("ConnectionStrings__UsersDb", "Data Source=/tmp/users.db")
+        .PublishAsAzureContainerApp((_, app) =>
+        {
+            OneReplica(app);
+            NoDotnetRuntimeSettings(app);
+        });
+}
+else
+{
+    users.WithVolume("users-data", "/data", "USERS_DATA_DIR");
+}
+
 var client = builder.AddDotnetProject("client", "../Animal.Client/Animal.Client.csproj")
     .WithReference(api)
     .WaitFor(api)

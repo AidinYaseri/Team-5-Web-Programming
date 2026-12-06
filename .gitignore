@@ -35,6 +35,14 @@ appsettings.*.local.json
 *.db-shm
 *.db-wal
 
+# `aspire publish` deployment artifacts. Generate them locally, do not commit them.
+aspire-output/
+
+# The Users service's local SQLite file (the AppHost uses its own store instead).
+users.db
+users.db-shm
+users.db-wal
+
 # OS junk
 .DS_Store
 Thumbs.db
