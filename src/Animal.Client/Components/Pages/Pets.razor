@@ -16,15 +16,16 @@
     <button type="submit">Search</button>
 </form>
 
-@if (_error is not null) { <p class="error" role="alert">@_error</p> }
-@if (_pets is null) { <p>Loading pets…</p> }
-else if (_pets.Count == 0) { <p>No pets match those filters.</p> }
-else
+@if (_search.SearchError is not null) { <p class="error" role="alert">@_search.SearchError</p> }
+@if (_deleteError is not null) { <p class="error" role="alert">@_deleteError</p> }
+@if (_search.IsLoading) { <p>Loading pets…</p> }
+else if (_search.ShowNoResults) { <p>No pets match those filters.</p> }
+else if (_search.ShowResults && _search.Pets is { } pets)
 {
     <table class="pets">
         <thead><tr><th>Name</th><th>Species</th><th>Breed</th><th>Age</th><th>Status</th><th>Shelter</th><th></th></tr></thead>
         <tbody>
-            @foreach (var pet in _pets)
+            @foreach (var pet in pets)
             {
                 <tr>
                     <td data-label="Name"><a href="pets/@pet.Id">@pet.Name</a></td>
@@ -51,29 +52,27 @@ else
 }
 
 @code {
-    private List<PetResponse>? _pets;
+    private readonly PetSearchState _search = new();
     private string? _species;
     private int? _maxAge;
     private bool _availableOnly;
     private int? _confirmDeleteId;
-    private string? _error;
+    private string? _deleteError;
 
     protected override Task OnInitializedAsync() => SearchAsync();
 
     private async Task SearchAsync()
     {
-        _error = null;
-        try { _pets = await Api.GetPetsAsync(_species, _maxAge, _availableOnly); }
-        catch (ApiException ex) { _error = ex.Message; _pets = []; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; _pets = []; }
+        _deleteError = null;
+        await _search.RunAsync(() => Api.GetPetsAsync(_species, _maxAge, _availableOnly));
     }
 
     private async Task DeleteAsync(int id)
     {
         _confirmDeleteId = null;
-        _error = null;
-        try { await Api.DeletePetAsync(id); _pets?.RemoveAll(pet => pet.Id == id); }
-        catch (ApiException ex) { _error = ex.Message; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; }
+        _deleteError = null;
+        try { await Api.DeletePetAsync(id); _search.Remove(id); }
+        catch (ApiException ex) { _deleteError = ex.Message; }
+        catch (HttpRequestException) { _deleteError = PetSearchState.UnreachableMessage; }
     }
 }
