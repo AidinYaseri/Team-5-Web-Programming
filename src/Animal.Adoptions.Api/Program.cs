@@ -49,6 +49,8 @@ builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 builder.AddAnimalSecurity();
 // This service doesn't own users, so it asks the Users service for the caller's id with the caller's token (D4).
 builder.Services.AddUserIdResolver<UsersServiceUserIdResolver>();
+// The caller's own token, forwarded to Users (/me) and to Catalog when approving (D4). Never a token of this service's.
+builder.Services.AddScoped<ICallerAccessToken, CallerAccessToken>();
 
 builder.Services.AddOpenApi();
 

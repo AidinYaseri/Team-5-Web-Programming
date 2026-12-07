@@ -42,6 +42,7 @@ namespace Animal.Adoptions.IntegrationTests.TestDoubles
             Pets.Clear();
             Users.Clear();
             CatalogFailure = null;
+            CatalogUpdateFailure = null;
             UsersFailure = null;
             lock (_gate)
             {
@@ -58,29 +59,59 @@ namespace Animal.Adoptions.IntegrationTests.TestDoubles
             Users[id.ToString(System.Globalization.CultureInfo.InvariantCulture)] =
                 new UserResponse(id, $"Adopter {id}", $"adopter{id}@example.test", "555-0100", HasPicture: false);
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        // When set, only Catalog's PUT /api/pets/{id} fails this way; reading pets still works.
+        public Func<HttpResponseMessage>? CatalogUpdateFailure { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             lock (_gate)
             {
-                _requests.Add(new RecordedRequest(request.RequestUri!, request.Headers.Authorization?.ToString()));
+                _requests.Add(new RecordedRequest(request.RequestUri!, request.Headers.Authorization?.ToString(), request.Method, body));
             }
 
-            var response = request.RequestUri!.Host switch
+            return request.RequestUri!.Host switch
             {
-                CatalogHost => CatalogFailure?.Invoke() ?? Catalog(request),
+                CatalogHost => CatalogFailure?.Invoke() ?? Catalog(request, body),
                 UsersHost => UsersFailure?.Invoke() ?? UsersService(request),
                 _ => new HttpResponseMessage(HttpStatusCode.BadGateway)
             };
-
-            return Task.FromResult(response);
         }
 
-        private HttpResponseMessage Catalog(HttpRequestMessage request)
+        private HttpResponseMessage Catalog(HttpRequestMessage request, string? body)
         {
             var segments = request.RequestUri!.AbsolutePath.Trim('/').Split('/');
-            if (request.Method == HttpMethod.Get && segments is ["api", "pets", var idText] && int.TryParse(idText, out var id))
+            if (segments is not ["api", "pets", var idText] || !int.TryParse(idText, out var id))
+            {
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
+            }
+
+            if (request.Method == HttpMethod.Get)
             {
                 return Pets.TryGetValue(id, out var pet) ? Json(pet) : new HttpResponseMessage(HttpStatusCode.NotFound);
+            }
+
+            // PUT /api/pets/{id} replaces every field, like Catalog. It needs a bearer token (pets.write in the real service).
+            if (request.Method == HttpMethod.Put)
+            {
+                if (CatalogUpdateFailure is not null)
+                {
+                    return CatalogUpdateFailure();
+                }
+
+                if (request.Headers.Authorization is not { Scheme: "Bearer", Parameter.Length: > 0 })
+                {
+                    return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+                }
+
+                if (!Pets.ContainsKey(id))
+                {
+                    return new HttpResponseMessage(HttpStatusCode.NotFound);
+                }
+
+                var update = JsonSerializer.Deserialize<UpdatePetRequest>(body ?? "{}", JsonSerializerOptions.Web)!;
+                Pets[id] = new PetResponse(id, update.Name, update.Species, update.Breed ?? string.Empty, update.Age, update.IsAvailable, update.ShelterId);
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
             return new HttpResponseMessage(HttpStatusCode.NotFound);
@@ -111,6 +142,6 @@ namespace Animal.Adoptions.IntegrationTests.TestDoubles
             Content = new StringContent(JsonSerializer.Serialize(body, JsonSerializerOptions.Web), Encoding.UTF8, "application/json")
         };
 
-        public sealed record RecordedRequest(Uri Uri, string? Authorization);
+        public sealed record RecordedRequest(Uri Uri, string? Authorization, HttpMethod Method, string? Body);
     }
 }

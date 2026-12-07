@@ -88,6 +88,41 @@ namespace Animal.Adoptions.IntegrationTests.Api
             Assert.Equal(1, _factory.Query(db => db.Notifications.Count()));
         }
 
+        // D4: Catalog is updated before the approval is saved. If Catalog refuses the update (or fails), nothing is saved:
+        // the application stays pending, no new notifications, and the pet keeps its availability.
+        [Theory]
+        [InlineData(HttpStatusCode.InternalServerError)]
+        [InlineData(HttpStatusCode.Forbidden)]
+        public async Task Approve_WhenCatalogUpdateFails_ReturnsServerErrorAndSavesNothing(HttpStatusCode catalogAnswer)
+        {
+            using var adopter = Adopter();
+            var applied = await ApplyAsync(adopter);
+            var created = (await applied.Content.ReadFromJsonAsync<AdoptionResponse>())!;
+            using var reviewer = _factory.CreateAuthenticatedClient("staff-1", ["adoptions.review"], AdoptionsApiFactory.StaffRoles);
+            _factory.OtherServices.CatalogUpdateFailure = () => new HttpResponseMessage(catalogAnswer);
+
+            var response = await reviewer.PostAsync($"/api/adoptions/{created.Id}/approve", content: null);
+
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            Assert.Equal("Pending", _factory.Query(db => db.AdoptionApplications.Single().Status.ToString()));
+            Assert.Equal(1, _factory.Query(db => db.Notifications.Count()));
+            Assert.True(_factory.OtherServices.Pets[1].IsAvailable);
+        }
+
+        // The PUT is not retried (unsafe method), so a failed update is attempted exactly once.
+        [Fact]
+        public async Task Approve_WhenCatalogUpdateFails_IsNotRetried()
+        {
+            using var adopter = Adopter();
+            var created = (await (await ApplyAsync(adopter)).Content.ReadFromJsonAsync<AdoptionResponse>())!;
+            using var reviewer = _factory.CreateAuthenticatedClient("staff-1", ["adoptions.review"], AdoptionsApiFactory.StaffRoles);
+            _factory.OtherServices.CatalogUpdateFailure = () => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+
+            await reviewer.PostAsync($"/api/adoptions/{created.Id}/approve", content: null);
+
+            Assert.Single(_factory.OtherServices.Requests, r => r.Method == HttpMethod.Put);
+        }
+
         // D4: the Users call carries the caller's own access token, unchanged; the anonymous Catalog call carries none.
         [Fact]
         public async Task Apply_ForwardsTheCallersTokenToUsers_AndSendsNoTokenToCatalog()
