@@ -77,7 +77,7 @@ tests/
 - A failed or slow call becomes the Milestone 4 generic failure (503 for a timeout, 500 otherwise), with nothing saved.
 - On approval, Adoptions calls Catalog **first** and saves the approval only if that worked. If the save then fails, the pet is already shown as unavailable while the application is still pending; approving again fixes it (setting `isAvailable: false` twice does nothing more). That's the trade-off of not sharing a database, and it's simpler than a message queue at our size.
 - `PUT` replaces every field, so a staff edit to the same pet at the exact same moment could be overwritten. Accepted for this milestone. A small `availability` endpoint in Catalog would remove that risk if we have time.
-- Until WI-3 and WI-4 are in the AppHost, Adoptions' `catalog` and `users` names point at the old `api`, which still answers both calls. The two lines are marked in `AppHost.cs` and get swapped when each service lands.
+- Until WI-3 is in the AppHost, the `catalog` name (for Adoptions and the client) points at the old `api`, which still answers the pet calls. `users` is the real Users service (WI-4). The `catalog` lines are marked in `AppHost.cs` and get swapped when Catalog lands.
 - Contract tests feed the Adoptions clients JSON produced by the real Catalog and Users DTOs (the check we added to our code-review agent in Milestone 4 Part 2).
 - Every service still validates the token itself (signature, issuer, audience, lifetime) and checks its own scopes and staff role.
 

@@ -75,20 +75,20 @@ builder.Services.AddScoped<AccessTokenProvider>();
 builder.Services.AddScoped<NotificationCountState>();
 builder.Services.AddTransient<AccessTokenHandler>();
 
-var apiBaseUrl = builder.Configuration["AnimalApi:BaseUrl"]
-    ?? throw new InvalidOperationException("AnimalApi:BaseUrl is missing from configuration.");
-// Every API client attaches the signed-in user's access token (AccessTokenHandler). Public pages still work signed out.
-builder.Services.AddHttpClient<PetsApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl))
+// Each typed client calls the service that owns its data (D1), found through service discovery (WI-6).
+// Every one attaches the signed-in user's access token from the server-side session (AccessTokenHandler);
+// the browser never sees it (Milestone 4, D4). Public pages still work signed out.
+builder.Services.AddHttpClient<PetsApiClient>(client => client.BaseAddress = ServiceAddresses.Catalog)
     .AddHttpMessageHandler<AccessTokenHandler>();
-builder.Services.AddHttpClient<SheltersApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl))
+builder.Services.AddHttpClient<SheltersApiClient>(client => client.BaseAddress = ServiceAddresses.Catalog)
     .AddHttpMessageHandler<AccessTokenHandler>();
-builder.Services.AddHttpClient<UsersApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl))
+builder.Services.AddHttpClient<UsersApiClient>(client => client.BaseAddress = ServiceAddresses.Users)
     .AddHttpMessageHandler<AccessTokenHandler>();
-builder.Services.AddHttpClient<NotificationsApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl))
+builder.Services.AddHttpClient<NotificationsApiClient>(client => client.BaseAddress = ServiceAddresses.Adoptions)
     .AddHttpMessageHandler<AccessTokenHandler>();
-builder.Services.AddHttpClient<AppointmentsApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl))
+builder.Services.AddHttpClient<AppointmentsApiClient>(client => client.BaseAddress = ServiceAddresses.Adoptions)
     .AddHttpMessageHandler<AccessTokenHandler>();
-builder.Services.AddHttpClient<AdoptionsApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl))
+builder.Services.AddHttpClient<AdoptionsApiClient>(client => client.BaseAddress = ServiceAddresses.Adoptions)
     .AddHttpMessageHandler<AccessTokenHandler>();
 
 var app = builder.Build();

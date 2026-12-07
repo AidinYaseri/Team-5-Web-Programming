@@ -28,4 +28,10 @@
     <ProjectReference Include="..\..\src\Animal.Contracts\Animal.Contracts.csproj" />
   </ItemGroup>
 
+  <!-- The client contract tests (WI-6) run the Blazor client's API classes against this service. Aliased: both apps
+       have a top-level Program class, so the client's types are reached as ClientApp::Animal.Client.... -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Animal.Client\Animal.Client.csproj" Aliases="ClientApp" />
+  </ItemGroup>
+
 </Project>
