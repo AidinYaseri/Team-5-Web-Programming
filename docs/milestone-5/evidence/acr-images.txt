@@ -1,9 +1,11 @@
 ﻿# Container registry images
 Resource group: rg-team5-animal
-Collected: 2026-12-04 13:49
+Collected: 2026-12-06 21:31
 
 Registry: acaenvacrywdcloymnzw64.azurecr.io
 
-api        aspire-deploy-20261204183742, aspire-deploy-20261204183026, aspire-deploy-20261203192543, aspire-deploy-20261203191812, aspire-deploy-20261203191330, aspire-deploy-20261203190647, aspire-deploy-20261203185854
-client     aspire-deploy-20261204183742, aspire-deploy-20261204183026, aspire-deploy-20261203192543, aspire-deploy-20261203191812, aspire-deploy-20261203191330, aspire-deploy-20261203190647, aspire-deploy-20261203185854
-keycloak   aspire-deploy-20261204183742, aspire-deploy-20261204183026, aspire-deploy-20261203192543, aspire-deploy-20261203191812, aspire-deploy-20261203191330, aspire-deploy-20261203190647, aspire-deploy-20261203185854
+adoptions  aspire-deploy-20261207022452
+catalog    aspire-deploy-20261207022452
+client     aspire-deploy-20261207022452, aspire-deploy-20261204183742, aspire-deploy-20261204183026, aspire-deploy-20261203192543, aspire-deploy-20261203191812, aspire-deploy-20261203191330, aspire-deploy-20261203190647, aspire-deploy-20261203185854
+keycloak   aspire-deploy-20261207022452, aspire-deploy-20261204183742, aspire-deploy-20261204183026, aspire-deploy-20261203192543, aspire-deploy-20261203191812, aspire-deploy-20261203191330, aspire-deploy-20261203190647, aspire-deploy-20261203185854
+users      aspire-deploy-20261207022452

@@ -49,7 +49,9 @@ $checks = @()
 foreach ($app in $apps) {
     $base = "https://" + $app.properties.configuration.ingress.fqdn
     $paths = switch ($app.name) {
-        "api"      { @("/health", "/api/pets", "/api/users/me") }
+        "catalog"   { @("/health", "/api/pets", "/api/shelters") }
+        "users"     { @("/health", "/api/users/me") }
+        "adoptions" { @("/health", "/api/notifications") }
         "keycloak" { @("/realms/animal/.well-known/openid-configuration") }
         default    { @("/") }
     }
@@ -59,4 +61,4 @@ foreach ($app in $apps) {
         $checks += "{0,-10} {1,-50} {2}" -f $app.name, $path, $code
     }
 }
-Save "http-checks.txt" "HTTP checks (expected: 200, except api /api/users/me = 401 without a token)" $checks
+Save "http-checks.txt" "HTTP checks (expected: 200, except users /api/users/me and adoptions /api/notifications = 401 without a token)" $checks
