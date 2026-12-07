@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Animal.Catalog.Domain\Animal.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Animal.Catalog.Api\Animal.Catalog.Api.csproj" />
   </ItemGroup>
 
 </Project>

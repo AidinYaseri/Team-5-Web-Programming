@@ -111,6 +111,14 @@ namespace Animal.UnitTests.Architecture
             Assert.Equal("Microsoft.NET.Sdk", Sdk("Animal.Catalog.Data"));
         }
 
+        [Fact]
+        public void CatalogApi_ReferencesOnlyItsOwnLayersAndTheSharedProjects()
+        {
+            Assert.Equal(
+                ["Animal.Catalog.Data", "Animal.Catalog.Domain", "Animal.Contracts", "Animal.Security", "Animal.ServiceDefaults"],
+                ProjectReferences("Animal.Catalog.Api"));
+        }
+
         // The Users service keeps the Milestone 3 rules inside its own three projects (WI-4).
         [Fact]
         public void UsersDomain_HasNoProjectOrPackageReferences()
