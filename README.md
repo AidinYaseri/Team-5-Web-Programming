@@ -98,6 +98,16 @@ Started this way, Catalog and Adoptions need **SQL Server Express LocalDB** (`sq
 
 `aspire deploy --clear-cache` deploys the same AppHost to Azure Container Apps in `rg-team5-animal` (Canada Central). The full steps, the problems we hit with Azure for Students and their fixes, the evidence script and the teardown are in [docs/milestone-5/deployment.md](docs/milestone-5/deployment.md).
 
+## Tear down
+
+After the demo, delete the resource group. This removes every Azure resource the deployment created:
+
+```powershell
+az group delete --name rg-team5-animal --yes --no-wait
+```
+
+`az group exists --name rg-team5-animal` prints `false` once the deletion has finished.
+
 ## Data and tests
 
 Each service has its own `DbContext` and migrations in its Data project (`src/Animal.<Service>.Data/Migrations`). On Azure the services use SQLite instead, because our subscription can't create Azure SQL (D8).
