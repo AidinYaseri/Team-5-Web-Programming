@@ -147,7 +147,7 @@ Only `client` (the user's entry point) and `keycloak` (the browser must reach th
 
 ## D13: Ownership
 
-Balanced by effort, not task count, and nobody is the only person who can run the system: WI-7's deployment steps must be run once by another member before the demo.
+Balanced by effort, not task count, and nobody is the only person who can run the system: before the demo, another member runs the system from the docs alone (`aspire run` from the README, and the "Check it" list in `deployment.md` against Azure). Changed on 2026-12-07 from "redeploys to Azure", which needs the deployer's subscription and would reset the live data before the demo.
 
 | Member | Work items |
 |---|---|

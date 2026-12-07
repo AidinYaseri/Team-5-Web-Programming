@@ -127,10 +127,12 @@ Record the decisions the spec asks for before parallel work: service boundaries,
 - Update CI (`.github/workflows/Ci.yml`) for the new solution: restore, build, test, clear failure output, and the secret scan. CI does not deploy.
 - `docs/milestone-5/deployment.md`: exact commands, the parameters to enter, the teardown (`aspire destroy` or delete the resource group), and the run by a second member.
 
+**Changed on 2026-12-07:** the second member no longer has to redeploy to Azure. Redeploying needs the deployer's Azure subscription and secrets, and replaces the live data right before the demo. The spec's requirement ("the same member must not be the only person who can run the system") is met by another member running the system from the docs instead.
+
 ### Acceptance criteria
 - [ ] Deployment output, the ACR image list, the resource inventory and the public URLs are saved in `docs/milestone-5/` (no secrets or subscription id visible).
 - [ ] The client and Keycloak answer over HTTPS from a fresh browser. The three APIs are not public.
-- [ ] Another member has deployed (or redeployed) using only `deployment.md`.
+- [ ] Another member has run the system using only the docs: `aspire run` locally from the README, and the "Check it" list in `deployment.md` against the live Azure deployment.
 
 ---
 

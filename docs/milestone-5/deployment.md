@@ -115,4 +115,4 @@ This deletes every resource in the group. Check afterwards with `az group exists
 |---|---|---|---|
 | 2026-12-04 | Aiden | Trial deploy (current API, client, Keycloak) | Success after the fixes in "Problems we hit". Pets, shelters, sign-in, apply, notification and staff approval work on Azure |
 | 2026-12-07 | Aiden | Full deploy (Catalog, Users, Adoptions, client, Keycloak); old `api` app deleted | Success, 41/41 steps. All three services healthy; pets and shelters load from Catalog; protected endpoints return 401 without a token; sign-in reaches Keycloak |
-| | (second member) | Redeploy using only this guide | |
+| | (second member) | Ran the system using only the docs: `aspire run` from the README, and "Check it" steps 1 to 5 against Azure | |
