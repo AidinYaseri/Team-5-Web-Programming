@@ -1,6 +1,6 @@
 # Milestone 5 Decisions (WI-1)
 
-**Status: proposed, waiting for sign-off on the WI-1 issue (#74).** Darcy and Chloe approve by commenting on the issue. After that, a change to any decision goes through a PR that updates this file, and the owners of the affected work items get tagged.
+**Status: agreed by all three members (WI-1, #74).** A change to any decision goes through a PR that updates this file, and the owners of the affected work items get tagged.
 
 The Milestone 5 spec asks the team to agree on service names, project names, Aspire resource names, ports, and the Azure resource group and region before parallel work starts, so the AppHost, the pipeline and the deck use the same names. This file is that agreement. Work tracking, PRs and reviews stay on GitHub (the teacher approved GitHub instead of Azure DevOps). Deployment still goes to **Azure Container Apps**.
 
@@ -158,8 +158,8 @@ Balanced by effort, not task count, and nobody is the only person who can run th
 
 ## Sign-off
 
-| Member | Approved on #74 |
+| Member | Agreed |
 |---|---|
-| Aiden | ☐ |
-| Darcy | ☐ |
-| Chloe | ☐ |
+| Aiden | ☑ |
+| Darcy | ☑ |
+| Chloe | ☑ |
