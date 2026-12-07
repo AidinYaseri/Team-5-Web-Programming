@@ -82,47 +82,8 @@ else
         .WithHttpHealthCheck("/health/ready", endpointName: "management");
 }
 
-// Only the client calls it, from its server. Locally it is internal to the AppHost; on Azure it is public (see below).
-var api = builder.AddDotnetProject("api", "../Animal.API/Animal.API.csproj")
-    .WaitFor(keycloak)
-    .WithEnvironment("Authentication__Authority", authority)
-    // The audience the realm puts in access tokens. appsettings.json only has a placeholder, so without this
-    // every call on Azure (Production) would be refused with 401.
-    .WithEnvironment("Authentication__Audience", "animal-api");
-
 // Locally: one SQL Server container, with one database per service (D3, D8). On Azure each service uses SQLite instead.
 var sql = isPublish ? null : builder.AddSqlServer("sql").WithDataVolume();
-
-if (isPublish)
-{
-    // On Azure: a SQLite file inside the API container (D8, changed). Our Azure for Students subscription
-    // refuses to create Azure SQL ("ProvisioningDisabled" in canadacentral, westus and northcentralus), and the
-    // express environment can't run a SQL Server container (no TCP ingress). The API builds the schema and the
-    // seed data on start. The file is lost when the container restarts, so the API runs exactly one replica.
-    // Public on Azure (D10, changed): the express environment's proxy has no valid certificate for the internal
-    // address (api.internal.<domain>), so the client couldn't connect over HTTPS, and plain HTTP isn't allowed.
-    // Safe because every endpoint needs a valid token and scope (deny by default) except reading pets and
-    // shelters, which are public pages anyway.
-    api
-        .WithExternalHttpEndpoints()
-        .WithEnvironment("Database__Provider", "Sqlite")
-        .WithEnvironment("ConnectionStrings__AnimalDb", "Data Source=/tmp/animal.db")
-        .PublishAsAzureContainerApp((_, app) =>
-        {
-            OneReplica(app);
-            NoDotnetRuntimeSettings(app);
-        });
-}
-else
-{
-    // Locally: SQL Server in a container, data kept in a volume. The database starts empty, so the API applies
-    // its migrations when it starts. Until the split (WI-3 to WI-5), the current API keeps its single database.
-    var animalDb = sql!.AddDatabase("animaldb");
-    api
-        .WithReference(animalDb)
-        .WaitFor(animalDb)
-        .WithEnvironment("Database__MigrateOnStartup", "true");
-}
 
 // Catalog (WI-3, #76): pets and shelters, with its own database (D1, D3). Reads are public; staff change them.
 // Before deleting a pet it asks Adoptions whether the pet has a pending application (D4); that address is set

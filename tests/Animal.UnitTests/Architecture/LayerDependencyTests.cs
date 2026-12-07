@@ -9,37 +9,6 @@ namespace Animal.UnitTests.Architecture
         private static readonly string SrcFolder = Path.Combine(FindRepoRoot(), "src");
 
         [Fact]
-        public void Domain_HasNoProjectOrPackageReferences()
-        {
-            Assert.Empty(ProjectReferences("Animal.Domain"));
-            Assert.Empty(PackageReferences("Animal.Domain"));
-        }
-
-        [Fact]
-        public void Data_ReferencesOnlyDomain()
-        {
-            Assert.Equal(["Animal.Domain"], ProjectReferences("Animal.Data"));
-        }
-
-        [Fact]
-        public void Data_DoesNotUseAspNetCore()
-        {
-            Assert.DoesNotContain(PackageReferences("Animal.Data"), p => p.StartsWith("Microsoft.AspNetCore", StringComparison.OrdinalIgnoreCase));
-            Assert.Equal("Microsoft.NET.Sdk", Sdk("Animal.Data"));
-        }
-
-        [Fact]
-        public void Api_ReferencesDataAndDomain_ButNotTheClient()
-        {
-            // Contracts, Security and ServiceDefaults are shared by every service (Milestone 5, D2), not layers.
-            Assert.Equal(
-                ["Animal.Contracts", "Animal.Data", "Animal.Domain", "Animal.Security", "Animal.ServiceDefaults"],
-                ProjectReferences("Animal.API"));
-        }
-
-        // The client may only use the API's HTTP endpoints, never its assemblies or the database.
-        // Its only project reference is the shared Aspire setup.
-        [Fact]
         public void Client_ReferencesOnlyServiceDefaults()
         {
             Assert.Equal(["Animal.ServiceDefaults"], ProjectReferences("Animal.Client"));

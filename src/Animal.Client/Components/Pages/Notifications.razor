@@ -54,7 +54,7 @@
             _error = null;
         }
         catch (ApiException ex) { _error = ex.Message; _items = []; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; _items = []; }
+        catch (HttpRequestException) { _error = "Can't reach the service right now. Try again in a moment."; _items = []; }
     }
 
     private async Task MarkReadAsync(int id)
@@ -65,6 +65,6 @@
             await LoadAsync();
         }
         catch (ApiException ex) { _error = ex.Message; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; }
+        catch (HttpRequestException) { _error = "Can't reach the service right now. Try again in a moment."; }
     }
 }

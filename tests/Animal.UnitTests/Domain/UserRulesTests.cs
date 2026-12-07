@@ -1,6 +1,6 @@
-using Animal.Domain.Entities;
-using Animal.Domain.Exceptions;
-using Animal.Domain.Services;
+using Animal.Users.Domain.Entities;
+using Animal.Users.Domain.Exceptions;
+using Animal.Users.Domain.Services;
 
 namespace Animal.UnitTests.Domain
 {

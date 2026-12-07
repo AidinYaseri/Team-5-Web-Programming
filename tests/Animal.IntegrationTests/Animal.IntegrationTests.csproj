@@ -22,12 +22,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Animal.API\Animal.API.csproj" />
     <ProjectReference Include="..\..\src\Animal.Users.Api\Animal.Users.Api.csproj" Aliases="UsersApi" />
     <!-- Aliased: both apps have a top-level Program class. Use ClientApp::Program for the Blazor client. -->
     <ProjectReference Include="..\..\src\Animal.Client\Animal.Client.csproj" Aliases="ClientApp" />
-    <ProjectReference Include="..\..\src\Animal.Data\Animal.Data.csproj" />
-    <ProjectReference Include="..\..\src\Animal.Domain\Animal.Domain.csproj" />
     <ProjectReference Include="..\..\src\Animal.Users.Data\Animal.Users.Data.csproj" />
     <ProjectReference Include="..\..\src\Animal.Users.Domain\Animal.Users.Domain.csproj" />
   </ItemGroup>

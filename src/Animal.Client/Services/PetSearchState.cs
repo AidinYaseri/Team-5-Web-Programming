@@ -6,7 +6,7 @@ namespace Animal.Client.Services
     // when the API errors or can't be reached, the page shows the error only and never "No pets match those filters."
     public sealed class PetSearchState
     {
-        public const string UnreachableMessage = "Can't reach the API. Is Animal.API running?";
+        public const string UnreachableMessage = "Can't reach the service right now. Try again in a moment.";
 
         public List<PetResponse>? Pets { get; private set; }
         public string? SearchError { get; private set; }

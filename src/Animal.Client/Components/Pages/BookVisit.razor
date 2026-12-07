@@ -78,7 +78,7 @@
             _success = true;
         }
         catch (ApiException ex) { _error = ex.Message; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; }
+        catch (HttpRequestException) { _error = "Can't reach the service right now. Try again in a moment."; }
         finally { _saving = false; }
     }
 }
