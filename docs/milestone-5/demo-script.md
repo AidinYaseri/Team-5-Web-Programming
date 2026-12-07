@@ -17,10 +17,10 @@ Slide timings are in each slide's speaker notes. The split keeps everyone at abo
 
 | Member | Slides | Slides time | Demo time | Total |
 |---|---|---|---|---|
-| Aidin | 3 Architecture, 5 Aspire composition, 6 Delivery, 10 Lessons learned, 11 own contribution | 3:55 | 1:15 (part A) | 5:10 |
-| Darcy | 4 Service boundaries, 7 Security, 8 Quality, 12 own contribution | 3:10 | 2:00 (part C) | 5:10 |
-| Chloe | 1 Title, 2 Problem and scope, 9 Demo script, 13 own contribution, 14 Questions | 2:20 | 2:45 (parts B and D) | 5:05 |
-| **Team** | 14 slides | **9:25** (target 8 to 10) | **6:00** (target 5 to 7) | 15:25 |
+| Aidin | 3 Architecture, 5 Aspire composition, 6 Delivery, 10 Lessons learned, 11 own contribution | 3:45 | 1:15 (part A) | 5:00 |
+| Darcy | 4 Service boundaries (catalog and users), 7 Security, 8 Quality, 12 own contribution | 2:45 | 2:00 (part C) | 4:45 |
+| Chloe | 1 Title, 2 Problem and scope, 4 Service boundaries (adoptions), 9 Demo script, 13 own contribution, 14 Questions | 2:25 | 2:45 (parts B and D) | 5:10 |
+| **Team** | 14 slides | **8:55** (target 8 to 10) | **6:00** (target 5 to 7) | 14:55 |
 
 One laptop drives the whole demo (the demo machine). Drivers swap seats at each part, or one person types while the driver narrates, as long as the narrator is the listed driver.
 
@@ -134,7 +134,7 @@ Rehearse once with a stopwatch, slides then demo, every member driving their own
 
 | Date | Slides time (target 8 to 10 min) | Demo time (target 5 to 7 min) | Part A | Part B | Part C | Part D | Notes / what was cut |
 |---|---|---|---|---|---|---|---|
-| **Plan** (targets, not a run) | 9:25 | 6:00 | 1:15 Aidin | 2:15 Chloe | 2:00 Darcy | 0:30 Chloe | Cut list in §5 if behind |
+| **Plan** (targets, not a run) | 8:55 | 6:00 | 1:15 Aidin | 2:15 Chloe | 2:00 Darcy | 0:30 Chloe | Cut list in §5 if behind |
 | | | | | | | | |
 
 | Fallback recording | |
