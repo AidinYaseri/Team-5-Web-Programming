@@ -49,6 +49,8 @@ flowchart LR
     Adoptions --> AdoptionsDb
 ```
 
+Full diagrams (Mermaid source and PNG): [service diagram](docs/diagrams/service-diagram.mmd) with Azure Container Apps, the registry and the AppHost, [database diagram](docs/diagrams/database-diagram.mmd) with one database per service, and [services class diagram](docs/diagrams/services-class-diagram.mmd). To re-render a PNG after changing a `.mmd` file, paste it into https://mermaid.live and export PNG.
+
 Each service owns its own database (D3). Calls between services forward the caller's own access token (D4), and every service validates the token itself (signature, issuer, audience, lifetime) and checks a scope per operation, plus the `staff` role for staff operations. The session and the access token stay on the client's server; the browser only gets an `HttpOnly` cookie holding a session key. Details: [auth.md](docs/milestone-3/auth.md) and [decisions.md](docs/milestone-5/decisions.md) (D4).
 
 ## Run with Aspire

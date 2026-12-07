@@ -1,6 +1,7 @@
 classDiagram
     direction LR
 
+    %% Catalog service
     class IPetService {
         <<interface>>
         +SearchPetsAsync(query, token) Task~List~PetResponse~~
@@ -18,6 +19,12 @@ classDiagram
         +UpdateShelterAsync(id, request, token) Task
         +DeleteShelterAsync(id, token) Task
     }
+    class IAdoptionsClient {
+        <<interface>>
+        +HasPendingApplicationAsync(petId, accessToken, token) Task~bool~
+    }
+
+    %% Users service
     class IUserService {
         <<interface>>
         +GetMyProfileAsync(subject, token) Task~UserResponse~
@@ -26,6 +33,8 @@ classDiagram
         +GetMyProfilePictureAsync(subject, token) Task
         +DeleteMyProfilePictureAsync(subject, token) Task
     }
+
+    %% Adoptions service
     class IAdoptionService {
         <<interface>>
         +ApplyAsync(userId, request, token) Task~AdoptionResponse~
@@ -47,43 +56,48 @@ classDiagram
         +CreateAsync(userId, message, token) Task
         +MarkAsReadAsync(userId, id, token) Task~bool~
     }
+    class ICatalogClient {
+        <<interface>>
+        +GetPetAsync(petId, token) Task~PetResponse~
+        +MarkUnavailableAsync(pet, accessToken, token) Task~bool~
+    }
+    class IUsersClient {
+        <<interface>>
+        +GetMeAsync(accessToken, token) Task~UserResponse~
+    }
+
+    %% Animal.Security (shared)
     class ICurrentUser {
         <<interface>>
         +Subject string
         +UserId int
     }
+    class IUserIdResolver {
+        <<interface>>
+        +FindUserIdAsync(subject, token) Task~int~
+    }
     class SubjectToUserIdClaimsTransformation {
         +TransformAsync(principal) ClaimsPrincipal
-    }
-    class IUnitOfWork {
-        <<interface>>
-        +SaveChangesAsync(token) Task~int~
     }
 
     IPetService <|.. PetService
     IShelterService <|.. ShelterService
+    IAdoptionsClient <|.. AdoptionsClient
     IUserService <|.. UserService
     IAdoptionService <|.. AdoptionService
     IAppointmentService <|.. AppointmentService
     INotificationService <|.. NotificationService
+    ICatalogClient <|.. CatalogClient
+    IUsersClient <|.. UsersClient
     ICurrentUser <|.. HttpCurrentUser
+    IUserIdResolver <|.. RepositoryUserIdResolver : Users service
+    IUserIdResolver <|.. UsersServiceUserIdResolver : Adoptions service
 
-    PetService --> IPetRepository
-    PetService --> IShelterRepository
-    ShelterService --> IShelterRepository
-    UserService --> IUserRepository
-    UserService --> IProfilePictureStore : checks, re-encodes and stores the picture
-    AdoptionService --> IAdoptionRepository
-    AdoptionService --> IPetRepository
+    PetService --> IAdoptionsClient : pending applications before a delete
+    AdoptionService --> ICatalogClient : pet lookup, mark unavailable on approve
     AdoptionService --> INotificationService : notifies applicants
-    AppointmentService --> IAppointmentRepository
+    AppointmentService --> ICatalogClient : pet and shelter lookup
     AppointmentService --> INotificationService : notifies on book and cancel
-    NotificationService --> INotificationRepository
-    PetService --> IUnitOfWork
-    ShelterService --> IUnitOfWork
-    UserService --> IUnitOfWork
-    AdoptionService --> IUnitOfWork : one save per approve or reject
-    AppointmentService --> IUnitOfWork
-    NotificationService --> IUnitOfWork
-    SubjectToUserIdClaimsTransformation --> IUserRepository : maps sub to ExternalId
+    UsersServiceUserIdResolver --> IUsersClient : who is me
+    SubjectToUserIdClaimsTransformation --> IUserIdResolver : maps sub to the local user id
     HttpCurrentUser ..> SubjectToUserIdClaimsTransformation : reads local_user_id claim

@@ -1,57 +1,51 @@
 flowchart LR
     Browser[Browser]
-    Client[Animal.Client<br/>Blazor Server]
-    Identity[Keycloak<br/>realm animal]
-    Sessions[(Server-side sessions<br/>InMemoryTicketStore)]
 
-    subgraph API["Animal.API · REST endpoints"]
-        direction TB
-        Pets[PetsController]
-        Shelters[SheltersController]
-        Users[UsersController<br/>/me and /me/picture]
-        Adoptions[AdoptionsController]
-        Appointments[AppointmentsController]
-        Notifications[NotificationsController]
-        Auth[JWT bearer + scope policies<br/>staff role for staff operations<br/>deny by default]
-        Services[Application services]
-        Images[Image check and re-encode<br/>SkiaSharp]
+    subgraph AZURE["Azure Container Apps · rg-team5-animal · canadacentral (express environment)"]
+        direction LR
+        Client[client<br/>Blazor Server<br/>sessions + tokens stay on the server]
+        Keycloak[keycloak<br/>realm animal<br/>built from keycloak/Dockerfile]
+
+        subgraph CATALOG["catalog · Animal.Catalog.Api"]
+            CatalogApi[Pets · Shelters<br/>reads anonymous, changes need staff]
+            CatalogDb[(catalogdb<br/>SQLite on Azure)]
+        end
+
+        subgraph USERS["users · Animal.Users.Api"]
+            UsersApi[Profile /me<br/>profile picture, SkiaSharp re-encode]
+            UsersDb[(users db<br/>SQLite)]
+        end
+
+        subgraph ADOPTIONS["adoptions · Animal.Adoptions.Api"]
+            AdoptionsApi[Applications · Visits<br/>Notifications]
+            AdoptionsDb[(adoptionsdb<br/>SQLite on Azure)]
+        end
     end
 
-    subgraph DOMAIN["Animal.Domain · entities and rules"]
-        Rules[PetRules · ShelterRules · UserRules<br/>AdoptionRules · AppointmentRules · NotificationRules<br/>ProfilePictureRules]
-        Entities[Pets · Shelters · Users<br/>Adoptions · Appointments · Notifications<br/>ProfilePictures]
+    Registry[(Azure Container Registry<br/>images built by aspire deploy)]
+
+    subgraph SHARED["Shared projects, used by every service"]
+        Security[Animal.Security<br/>JWT bearer, scope policies,<br/>staff role, deny by default]
+        Defaults[Animal.ServiceDefaults<br/>/health, /alive, telemetry,<br/>resilience, service discovery]
+        Contracts[Animal.Contracts<br/>request and response DTOs]
     end
 
-    subgraph DATA["Animal.Data · EF Core"]
-        Repos[Repositories]
-        UserRepo[UserRepository · ExternalId lookup]
-        PictureStore[ProfilePictureStore]
-        UnitOfWork[IUnitOfWork]
-        Context[AnimalDbContext<br/>Configurations and migrations]
-    end
+    AppHost[Animal.AppHost<br/>aspire run: SQL Server container, one database per service<br/>aspire deploy: the same resources on Azure]
 
-    Database[(SQL Server)]
-
-    Browser <-->|interactive UI and session-key cookie| Client
-    Client <-->|session and tokens stay on the server| Sessions
-    Client <-->|OIDC authorization code + PKCE| Identity
-    Client -->|HTTP / JSON + bearer access token| API
-    Auth -->|validated sub| UserRepo
-    UserRepo -->|local user ID| Auth
-    Auth -->|authorized requests| Services
-    Pets --> Services
-    Shelters --> Services
-    Users --> Services
-    Adoptions --> Services
-    Appointments --> Services
-    Notifications --> Services
-    Services --> Rules
-    Services --> Entities
-    Services --> Repos
-    Services --> Images
-    Services --> PictureStore
-    PictureStore --> Context
-    Services --> UnitOfWork
-    UnitOfWork -->|one save for related changes| Context
-    Repos --> Context
-    Context --> Database
+    Browser <-->|HTTPS, session-key cookie| Client
+    Browser <-->|sign-in page| Keycloak
+    Client <-->|OIDC code + PKCE| Keycloak
+    Client -->|HTTPS + bearer token| CatalogApi
+    Client -->|HTTPS + bearer token| UsersApi
+    Client -->|HTTPS + bearer token| AdoptionsApi
+    AdoptionsApi -->|GET pet · PUT isAvailable=false on approve<br/>staff token forwarded| CatalogApi
+    AdoptionsApi -->|GET /api/users/me<br/>caller's token forwarded| UsersApi
+    CatalogApi -->|pending applications before a pet delete<br/>staff token forwarded| AdoptionsApi
+    CatalogApi --> CatalogDb
+    UsersApi --> UsersDb
+    AdoptionsApi --> AdoptionsDb
+    Registry -.->|images| AZURE
+    AppHost -.->|composes and deploys| AZURE
+    SHARED -.->|referenced by| CATALOG
+    SHARED -.->|referenced by| USERS
+    SHARED -.->|referenced by| ADOPTIONS
