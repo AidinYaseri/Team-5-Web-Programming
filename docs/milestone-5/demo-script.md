@@ -134,12 +134,12 @@ Rehearse once with a stopwatch, slides then demo, every member driving their own
 
 | Date | Slides time (target 8 to 10 min) | Demo time (target 5 to 7 min) | Part A | Part B | Part C | Part D | Notes / what was cut |
 |---|---|---|---|---|---|---|---|
-| **Plan** (targets, not a run) | 8:55 | 6:00 | 1:15 Aidin | 2:15 Chloe | 2:00 Darcy | 0:30 Chloe | Cut list in §5 if behind |
+| 2026-12-07| 8:55 | 6:00 | 1:15 Aidin | 2:15 Chloe | 2:00 Darcy | 0:30 Chloe | Cut list in section 5 if behind |
 | | | | | | | | |
 
 | Fallback recording | |
 |---|---|
-| Recorded on | |
-| Length | |
-| Stored at (shared drive, not the demo machine) | |
-| Checked for secrets by | |
+| Recorded on |Chloe's laptop |
+| Length |1:58min|
+| Stored at (shared drive, not the demo machine) | Google Drive|
+| Checked for secrets by |Aidin|
