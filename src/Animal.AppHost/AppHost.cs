@@ -124,27 +124,55 @@ else
         .WithEnvironment("Database__MigrateOnStartup", "true");
 }
 
+// Users (WI-4, #77): profiles and profile pictures, in SQLite (D8). Locally the file is on the users-data volume,
+// so profiles survive a restart. On Azure the express environment can't mount Azure Files, so the file is in /tmp
+// like the API's and resets when the container restarts (deployment.md, Known limitations).
+var users = builder.AddDotnetProject("users", "../Animal.Users.Api/Animal.Users.Api.csproj")
+    .WaitFor(keycloak)
+    .WithEnvironment("Authentication__Authority", authority)
+    .WithEnvironment("Authentication__Audience", "animal-api")
+    // The database starts empty, so Users applies its (SQLite) migrations when it starts.
+    .WithEnvironment("Database__MigrateOnStartup", "true");
+
+if (isPublish)
+{
+    // Public on Azure for the same reason as the API (D10).
+    users
+        .WithExternalHttpEndpoints()
+        .WithEnvironment("ConnectionStrings__UsersDb", "Data Source=/tmp/users.db")
+        .PublishAsAzureContainerApp((_, app) =>
+        {
+            OneReplica(app);
+            NoDotnetRuntimeSettings(app);
+        });
+}
+else
+{
+    users.WithVolume("users-data", "/data", "USERS_DATA_DIR");
+}
+
 // Adoptions service (WI-5): applications, appointments and notifications, with its own database (D1, D3).
 // It reaches Catalog and Users by their service discovery names, "catalog" and "users" (D4).
 var adoptions = builder.AddDotnetProject("adoptions", "../Animal.Adoptions.Api/Animal.Adoptions.Api.csproj")
     .WaitFor(keycloak)
+    .WaitFor(users)
     .WithEnvironment("Authentication__Authority", authority)
     .WithEnvironment("Authentication__Audience", "animal-api")
-    // TEMPORARY, until WI-3 (catalog) and WI-4 (users) are registered here: the current API still answers
-    // GET /api/pets/{id} and GET /api/users/me with the same DTOs, so "catalog" and "users" point at it.
-    // Then replace this WaitFor and the services__catalog / services__users lines below with
-    // .WithReference(catalog).WaitFor(catalog).WithReference(users).WaitFor(users).
+    // TEMPORARY, until WI-3 (catalog) is registered here: the current API still answers GET and PUT /api/pets/{id}
+    // with the same DTOs, so "catalog" points at it. Then replace this WaitFor and the services__catalog lines
+    // below with .WithReference(catalog).WaitFor(catalog) locally and https://catalog.{domain} on Azure.
     .WaitFor(api);
 
 if (isPublish)
 {
     // Same as the API on Azure (D8 and D10, changed): SQLite inside the container, one replica, public HTTPS.
+    // Internal addresses don't work in the express environment (D10), so the services' public addresses are used.
     adoptions
         .WithExternalHttpEndpoints()
         .WithEnvironment("Database__Provider", "Sqlite")
         .WithEnvironment("ConnectionStrings__adoptionsdb", "Data Source=/tmp/adoptions.db")
         .WithEnvironment("services__catalog__https__0", ReferenceExpression.Create($"https://api.{acaDomain}"))
-        .WithEnvironment("services__users__https__0", ReferenceExpression.Create($"https://api.{acaDomain}"))
+        .WithEnvironment("services__users__https__0", ReferenceExpression.Create($"https://users.{acaDomain}"))
         .PublishAsAzureContainerApp((_, app) =>
         {
             OneReplica(app);
@@ -157,9 +185,9 @@ else
     adoptions
         .WithReference(adoptionsDb)
         .WaitFor(adoptionsDb)
+        .WithReference(users)
         .WithEnvironment("Database__MigrateOnStartup", "true")
-        .WithEnvironment("services__catalog__http__0", api.GetEndpoint("http"))
-        .WithEnvironment("services__users__http__0", api.GetEndpoint("http"));
+        .WithEnvironment("services__catalog__http__0", api.GetEndpoint("http"));
 }
 
 var client = builder.AddDotnetProject("client", "../Animal.Client/Animal.Client.csproj")

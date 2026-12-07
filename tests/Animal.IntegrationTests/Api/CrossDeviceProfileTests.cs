@@ -8,12 +8,12 @@ namespace Animal.IntegrationTests.Api
     // WI-10 (#42): the user's profile follows the account across devices. Device A and Device B sign in on their
     // own (different tokens for the same sub); nothing is copied from A to B. Another user can't reach the profile.
     // The picture journey uses the endpoints from WI-5 (#53): the picture lives in shared storage, not in a session.
-    public class CrossDeviceProfileTests : IClassFixture<AnimalApiFactory>
+    public class CrossDeviceProfileTests : IClassFixture<UsersApiFactory>
     {
         private static readonly string[] ProfileScopes = ["users.read", "users.write"];
-        private readonly AnimalApiFactory _factory;
+        private readonly UsersApiFactory _factory;
 
-        public CrossDeviceProfileTests(AnimalApiFactory factory)
+        public CrossDeviceProfileTests(UsersApiFactory factory)
         {
             _factory = factory;
         }
@@ -179,7 +179,7 @@ namespace Animal.IntegrationTests.Api
             Assert.Equal(HttpStatusCode.Unauthorized, (await signedOut.GetAsync("/api/users/me")).StatusCode);
         }
 
-        private static async Task<HttpResponseMessage> UploadAsync(AnimalApiFactory.DeviceSession device, string testFile, string contentType)
+        private static async Task<HttpResponseMessage> UploadAsync(UsersApiFactory.DeviceSession device, string testFile, string contentType)
         {
             var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "TestData", testFile));
             using var content = new MultipartFormDataContent();
@@ -189,14 +189,14 @@ namespace Animal.IntegrationTests.Api
             return await device.Client.PutAsync("/api/users/me/picture", content);
         }
 
-        private static async Task<(string? ContentType, byte[] Bytes)> ReadPictureAsync(AnimalApiFactory.DeviceSession device)
+        private static async Task<(string? ContentType, byte[] Bytes)> ReadPictureAsync(UsersApiFactory.DeviceSession device)
         {
             var response = await device.Client.GetAsync("/api/users/me/picture");
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             return (response.Content.Headers.ContentType?.MediaType, await response.Content.ReadAsByteArrayAsync());
         }
 
-        private static async Task<UserResponse> ReadProfileAsync(AnimalApiFactory.DeviceSession device)
+        private static async Task<UserResponse> ReadProfileAsync(UsersApiFactory.DeviceSession device)
         {
             var response = await device.Client.GetAsync("/api/users/me");
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
