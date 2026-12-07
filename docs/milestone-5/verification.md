@@ -105,6 +105,10 @@ So 364 became 451 with no project losing the behaviour it covered. The 87 extra 
 
 Per-project counts for the Milestone 4 side are not recorded anywhere in the repository — only the 364 total is (`test-moves.md`, D12) — so the table above compares per project on the Milestone 5 side and by total against the baseline.
 
+### CI
+
+The GitHub Actions workflow (`.github/workflows/Ci.yml`) ran on the `feature/milestone-5-aspire-azure` branch after the last push on 2026-12-07 and **passed**: the gitleaks secret scan, restore, build, every test project and the migration check per service. CI does not deploy (WI-7).
+
 ## 5. Tests removed during the split (with a reason)
 
 Nothing lost coverage; every removal has a replacement or checks code that no longer exists. The full mapping is in [`test-moves.md`](test-moves.md); in short:
