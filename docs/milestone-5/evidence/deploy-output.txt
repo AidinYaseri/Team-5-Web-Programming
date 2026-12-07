@@ -1,0 +1,18 @@
+# aspire deploy output (end of the run)
+# Command: aspire deploy --clear-cache, from the repository root (docs/milestone-5/deployment.md)
+# Run by: Aidin, 2026-12-07
+# The subscription id is replaced with xxxx. No secret appears in this output.
+
+✅ Pipeline succeeded
+
+  ☁️ Target: Azure
+  📦 Resource Group: rg-team5-animal
+  📜 Deployments: Azure Portal
+  🔑 Subscription: xxxx
+  🌐 Location: canadacentral
+  keycloak: https://keycloak.mangobay-e19b5e46.canadacentral.azurecontainerapps.io (Azure Portal)
+  catalog: https://catalog.mangobay-e19b5e46.canadacentral.azurecontainerapps.io (Azure Portal)
+  client: https://client.mangobay-e19b5e46.canadacentral.azurecontainerapps.io (Azure Portal)
+  adoptions: https://adoptions.mangobay-e19b5e46.canadacentral.azurecontainerapps.io (Azure Portal)
+  users: https://users.mangobay-e19b5e46.canadacentral.azurecontainerapps.io (Azure Portal)
+------------------------------------------------------------
