@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Animal.AppHost/Animal.AppHost.csproj" />
+    <Project Path="src/Animal.Catalog.Data/Animal.Catalog.Data.csproj" />
+    <Project Path="src/Animal.Catalog.Domain/Animal.Catalog.Domain.csproj" />
     <Project Path="src/Animal.Users.Api/Animal.Users.Api.csproj" />
     <Project Path="src/Animal.Users.Data/Animal.Users.Data.csproj" />
     <Project Path="src/Animal.Users.Domain/Animal.Users.Domain.csproj" />
@@ -8,6 +10,8 @@
   <Folder Name="/tests/">
     <Project Path="tests/Animal.Adoptions.IntegrationTests/Animal.Adoptions.IntegrationTests.csproj" />
     <Project Path="tests/Animal.Adoptions.UnitTests/Animal.Adoptions.UnitTests.csproj" />
+    <Project Path="tests/Animal.Catalog.IntegrationTests/Animal.Catalog.IntegrationTests.csproj" />
+    <Project Path="tests/Animal.Catalog.UnitTests/Animal.Catalog.UnitTests.csproj" />
     <Project Path="tests/Animal.IntegrationTests/Animal.IntegrationTests.csproj" />
     <Project Path="tests/Animal.UnitTests/Animal.UnitTests.csproj" />
   </Folder>
