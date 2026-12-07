@@ -225,6 +225,41 @@ namespace Animal.Adoptions.IntegrationTests.Api
             Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         }
 
+        // D4: approving tells Catalog the pet is no longer available, using the reviewer's own token, and keeps
+        // every other field of the pet as it was.
+        [Fact]
+        public async Task Approve_MarksThePetUnavailableInCatalogWithTheReviewersToken()
+        {
+            using var user51 = Adopter(51);
+            var winner = await ApplyAsync(user51, 1);
+            var reviewerToken = _factory.CreateToken(Reviewer, ["adoptions.review"], AdoptionsApiFactory.StaffRoles);
+            using var reviewer = _factory.CreateClient();
+            reviewer.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", reviewerToken);
+            var before = _factory.OtherServices.Pets[1];
+
+            var approve = await reviewer.PostAsync($"/api/adoptions/{winner.Id}/approve", content: null);
+
+            Assert.Equal(HttpStatusCode.NoContent, approve.StatusCode);
+            Assert.Equal(before with { IsAvailable = false }, _factory.OtherServices.Pets[1]);
+            var put = Assert.Single(_factory.OtherServices.Requests, r => r.Method == HttpMethod.Put);
+            Assert.Equal("/api/pets/1", put.Uri.AbsolutePath);
+            Assert.Equal($"Bearer {reviewerToken}", put.Authorization);
+        }
+
+        // Rejecting never changes the pet in Catalog.
+        [Fact]
+        public async Task Reject_DoesNotUpdateCatalog()
+        {
+            using var user51 = Adopter(51);
+            using var reviewer = ReviewerClient();
+            var created = await ApplyAsync(user51, 2);
+
+            Assert.Equal(HttpStatusCode.NoContent, (await reviewer.PostAsync($"/api/adoptions/{created.Id}/reject", content: null)).StatusCode);
+
+            Assert.DoesNotContain(_factory.OtherServices.Requests, r => r.Method == HttpMethod.Put);
+            Assert.True(_factory.OtherServices.Pets[2].IsAvailable);
+        }
+
         [Fact]
         public async Task Approve_OrReject_WhenNotPending_ReturnsConflict()
         {

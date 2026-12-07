@@ -57,6 +57,41 @@ namespace Animal.Adoptions.IntegrationTests.ClientContracts
             await Assert.ThrowsAsync<HttpRequestException>(() => catalog.GetPetAsync(1));
         }
 
+        // The body is Catalog's real UpdatePetRequest: every field of the pet unchanged except IsAvailable = false,
+        // because PUT replaces the whole pet. Sent with the reviewer's token.
+        [Fact]
+        public async Task CatalogClient_MarkUnavailable_SendsCatalogsUpdatePetRequestWithEveryFieldKept()
+        {
+            var pet = new PetResponse(7, "Biscuit", "Dog", "Beagle", 3, IsAvailable: true, ShelterId: 2);
+            HttpRequestMessage? request = null;
+            string? body = null;
+            var catalog = new CatalogClient(ClientFor(r =>
+            {
+                request = r;
+                body = r.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }, "http://catalog.test/"));
+
+            Assert.True(await catalog.MarkUnavailableAsync(pet, "reviewer-token"));
+
+            Assert.Equal(HttpMethod.Put, request!.Method);
+            Assert.Equal("/api/pets/7", request.RequestUri!.AbsolutePath);
+            Assert.Equal("reviewer-token", request.Headers.Authorization?.Parameter);
+            var sent = JsonSerializer.Deserialize<UpdatePetRequest>(body!, JsonSerializerOptions.Web)!;
+            Assert.Equal(("Biscuit", "Dog", "Beagle", 3, false, 2), (sent.Name, sent.Species, sent.Breed, sent.Age, sent.IsAvailable, sent.ShelterId));
+        }
+
+        [Fact]
+        public async Task CatalogClient_MarkUnavailable_NotFound_ReturnsFalse_AndRefusalThrows()
+        {
+            var pet = new PetResponse(7, "Biscuit", "Dog", "Beagle", 3, true, 2);
+            var missing = new CatalogClient(ClientFor(_ => new HttpResponseMessage(HttpStatusCode.NotFound), "http://catalog.test/"));
+            var refused = new CatalogClient(ClientFor(_ => new HttpResponseMessage(HttpStatusCode.Forbidden), "http://catalog.test/"));
+
+            Assert.False(await missing.MarkUnavailableAsync(pet, "token"));
+            await Assert.ThrowsAsync<HttpRequestException>(() => refused.MarkUnavailableAsync(pet, "token"));
+        }
+
         [Fact]
         public async Task UsersClient_ReadsEveryFieldOfUsersUserResponse_AndForwardsTheToken()
         {

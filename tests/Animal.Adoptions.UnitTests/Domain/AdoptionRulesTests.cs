@@ -72,14 +72,17 @@ namespace Animal.Adoptions.UnitTests.Domain
             Assert.Equal(AdoptionStatus.Pending, application.Status);
         }
 
+        // Catalog already shows the pet as unavailable because an earlier approval updated Catalog but failed to save
+        // here. Approving again must work (decision D4), so Catalog's flag alone doesn't block an approval.
         [Fact]
-        public void Approve_PetCatalogListsAsUnavailable_ThrowsAndLeavesApplicationPending()
+        public void Approve_PetCatalogAlreadyListsAsUnavailable_StillApproves()
         {
             var application = PendingApplication();
             var pet = AvailablePet() with { IsAvailable = false };
 
-            Assert.Throws<EntityConflictException>(() => AdoptionRules.Approve(application, pet, alreadyAdopted: false));
-            Assert.Equal(AdoptionStatus.Pending, application.Status);
+            AdoptionRules.Approve(application, pet, alreadyAdopted: false);
+
+            Assert.Equal(AdoptionStatus.Approved, application.Status);
         }
 
         [Fact]

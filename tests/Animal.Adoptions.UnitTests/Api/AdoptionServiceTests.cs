@@ -1,3 +1,4 @@
+using Animal.Adoptions.Api.Authorization;
 using Animal.Adoptions.Api.Clients;
 using Animal.Adoptions.Api.Services;
 using Animal.Adoptions.Data.Repositories;
@@ -24,8 +25,10 @@ namespace Animal.Adoptions.UnitTests.Api
         {
             _catalog.Pets.Add(new PetResponse(1, "Biscuit", "Dog", "Beagle", 3, true, 1));
             _catalog.Pets.Add(new PetResponse(3, "Rex", "Dog", "German Shepherd", 7, false, 2));
-            _service = new AdoptionService(_adoptions, _catalog, _notifications, _unitOfWork, new FixedTimeProvider(Now));
+            _service = new AdoptionService(_adoptions, _catalog, new FixedCallerToken(ReviewerToken), _notifications, _unitOfWork, new FixedTimeProvider(Now));
         }
+
+        private const string ReviewerToken = "reviewer-access-token";
 
         [Fact]
         public async Task ApplyAsync_AvailablePet_AddsPendingWithPetNameNotifiesAndSavesOnce()
@@ -109,6 +112,58 @@ namespace Animal.Adoptions.UnitTests.Api
             Assert.Equal(1, _unitOfWork.SaveCount);
         }
 
+        // D4: Catalog is told the pet is no longer available, with the reviewer's own token, before the approval is saved.
+        [Fact]
+        public async Task ApproveAsync_MarksThePetUnavailableInCatalogWithTheReviewersTokenBeforeSaving()
+        {
+            _adoptions.Items.Add(new AdoptionApplication { Id = 1, UserId = 51, PetId = 1, PetName = "Biscuit", Status = AdoptionStatus.Pending });
+            _catalog.OnMarkUnavailable = () => Assert.Equal(0, _unitOfWork.SaveCount);
+
+            await _service.ApproveAsync(1);
+
+            var (pet, token) = Assert.Single(_catalog.MarkedUnavailable);
+            Assert.Equal(_catalog.Pets[0], pet);
+            Assert.Equal(ReviewerToken, token);
+            Assert.Equal(1, _unitOfWork.SaveCount);
+        }
+
+        [Fact]
+        public async Task ApproveAsync_CatalogUpdateFails_ThrowsAndSavesNothing()
+        {
+            _adoptions.Items.Add(new AdoptionApplication { Id = 1, UserId = 51, PetId = 1, PetName = "Biscuit", Status = AdoptionStatus.Pending });
+            _catalog.MarkUnavailableFailure = new HttpRequestException("Catalog refused the update.");
+
+            await Assert.ThrowsAsync<HttpRequestException>(() => _service.ApproveAsync(1));
+
+            Assert.Equal(0, _unitOfWork.SaveCount);
+        }
+
+        // Catalog shows the pet as unavailable (an earlier approval updated Catalog, then failed to save). Approving again
+        // fixes it: it updates Catalog again and saves.
+        [Fact]
+        public async Task ApproveAsync_PetAlreadyUnavailableInCatalog_StillApproves()
+        {
+            _adoptions.Items.Add(new AdoptionApplication { Id = 1, UserId = 51, PetId = 3, PetName = "Rex", Status = AdoptionStatus.Pending });
+
+            await _service.ApproveAsync(1);
+
+            Assert.Equal(AdoptionStatus.Approved, _adoptions.Items[0].Status);
+            Assert.Single(_catalog.MarkedUnavailable);
+            Assert.Equal(1, _unitOfWork.SaveCount);
+        }
+
+        [Fact]
+        public async Task ApproveAsync_AnotherApplicationAlreadyApproved_ThrowsConflictWithoutTouchingCatalog()
+        {
+            _adoptions.Items.Add(new AdoptionApplication { Id = 1, UserId = 51, PetId = 1, PetName = "Biscuit", Status = AdoptionStatus.Approved });
+            _adoptions.Items.Add(new AdoptionApplication { Id = 2, UserId = 52, PetId = 1, PetName = "Biscuit", Status = AdoptionStatus.Pending });
+
+            await Assert.ThrowsAsync<EntityConflictException>(() => _service.ApproveAsync(2));
+
+            Assert.Empty(_catalog.MarkedUnavailable);
+            Assert.Equal(0, _unitOfWork.SaveCount);
+        }
+
         [Fact]
         public async Task ApproveAsync_NotPending_ThrowsAndSavesNothing()
         {
@@ -166,10 +221,31 @@ namespace Animal.Adoptions.UnitTests.Api
             public List<PetResponse> Pets { get; } = [];
             public Exception? Failure { get; set; }
 
+            public Exception? MarkUnavailableFailure { get; set; }
+            public Action? OnMarkUnavailable { get; set; }
+            public List<(PetResponse Pet, string Token)> MarkedUnavailable { get; } = [];
+
             public Task<PetResponse?> GetPetAsync(int petId, CancellationToken cancellationToken = default) =>
                 Failure is not null
                     ? Task.FromException<PetResponse?>(Failure)
                     : Task.FromResult(Pets.FirstOrDefault(p => p.Id == petId));
+
+            public Task<bool> MarkUnavailableAsync(PetResponse pet, string accessToken, CancellationToken cancellationToken = default)
+            {
+                if (MarkUnavailableFailure is not null)
+                {
+                    return Task.FromException<bool>(MarkUnavailableFailure);
+                }
+
+                OnMarkUnavailable?.Invoke();
+                MarkedUnavailable.Add((pet, accessToken));
+                return Task.FromResult(Pets.Any(p => p.Id == pet.Id));
+            }
+        }
+
+        private sealed class FixedCallerToken(string? value) : ICallerAccessToken
+        {
+            public string? Value { get; } = value;
         }
 
         private sealed class FakeAdoptionRepository : IAdoptionRepository
