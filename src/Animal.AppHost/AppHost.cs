@@ -90,6 +90,9 @@ var api = builder.AddDotnetProject("api", "../Animal.API/Animal.API.csproj")
     // every call on Azure (Production) would be refused with 401.
     .WithEnvironment("Authentication__Audience", "animal-api");
 
+// Locally: one SQL Server container, with one database per service (D3, D8). On Azure each service uses SQLite instead.
+var sql = isPublish ? null : builder.AddSqlServer("sql").WithDataVolume();
+
 if (isPublish)
 {
     // On Azure: a SQLite file inside the API container (D8, changed). Our Azure for Students subscription
@@ -114,9 +117,7 @@ else
 {
     // Locally: SQL Server in a container, data kept in a volume. The database starts empty, so the API applies
     // its migrations when it starts. Until the split (WI-3 to WI-5), the current API keeps its single database.
-    var sql = builder.AddSqlServer("sql")
-        .WithDataVolume();
-    var animalDb = sql.AddDatabase("animaldb");
+    var animalDb = sql!.AddDatabase("animaldb");
     api
         .WithReference(animalDb)
         .WaitFor(animalDb)
@@ -148,6 +149,45 @@ if (isPublish)
 else
 {
     users.WithVolume("users-data", "/data", "USERS_DATA_DIR");
+}
+
+// Adoptions service (WI-5): applications, appointments and notifications, with its own database (D1, D3).
+// It reaches Catalog and Users by their service discovery names, "catalog" and "users" (D4).
+var adoptions = builder.AddDotnetProject("adoptions", "../Animal.Adoptions.Api/Animal.Adoptions.Api.csproj")
+    .WaitFor(keycloak)
+    .WaitFor(users)
+    .WithEnvironment("Authentication__Authority", authority)
+    .WithEnvironment("Authentication__Audience", "animal-api")
+    // TEMPORARY, until WI-3 (catalog) is registered here: the current API still answers GET and PUT /api/pets/{id}
+    // with the same DTOs, so "catalog" points at it. Then replace this WaitFor and the services__catalog lines
+    // below with .WithReference(catalog).WaitFor(catalog) locally and https://catalog.{domain} on Azure.
+    .WaitFor(api);
+
+if (isPublish)
+{
+    // Same as the API on Azure (D8 and D10, changed): SQLite inside the container, one replica, public HTTPS.
+    // Internal addresses don't work in the express environment (D10), so the services' public addresses are used.
+    adoptions
+        .WithExternalHttpEndpoints()
+        .WithEnvironment("Database__Provider", "Sqlite")
+        .WithEnvironment("ConnectionStrings__adoptionsdb", "Data Source=/tmp/adoptions.db")
+        .WithEnvironment("services__catalog__https__0", ReferenceExpression.Create($"https://api.{acaDomain}"))
+        .WithEnvironment("services__users__https__0", ReferenceExpression.Create($"https://users.{acaDomain}"))
+        .PublishAsAzureContainerApp((_, app) =>
+        {
+            OneReplica(app);
+            NoDotnetRuntimeSettings(app);
+        });
+}
+else
+{
+    var adoptionsDb = sql!.AddDatabase("adoptionsdb");
+    adoptions
+        .WithReference(adoptionsDb)
+        .WaitFor(adoptionsDb)
+        .WithReference(users)
+        .WithEnvironment("Database__MigrateOnStartup", "true")
+        .WithEnvironment("services__catalog__http__0", api.GetEndpoint("http"));
 }
 
 var client = builder.AddDotnetProject("client", "../Animal.Client/Animal.Client.csproj")

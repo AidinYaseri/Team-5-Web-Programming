@@ -70,6 +70,31 @@ namespace Animal.UnitTests.Architecture
             Assert.Empty(ProjectReferences("Animal.ServiceDefaults"));
         }
 
+        // Adoptions service (WI-5): the Milestone 3 layering holds inside the service, and it never references
+        // another service's projects. Catalog and Users are reached over HTTP only (D2, D4).
+        [Fact]
+        public void AdoptionsDomain_HasNoProjectOrPackageReferences()
+        {
+            Assert.Empty(ProjectReferences("Animal.Adoptions.Domain"));
+            Assert.Empty(PackageReferences("Animal.Adoptions.Domain"));
+        }
+
+        [Fact]
+        public void AdoptionsData_ReferencesOnlyAdoptionsDomain_AndNotAspNetCore()
+        {
+            Assert.Equal(["Animal.Adoptions.Domain"], ProjectReferences("Animal.Adoptions.Data"));
+            Assert.DoesNotContain(PackageReferences("Animal.Adoptions.Data"), p => p.StartsWith("Microsoft.AspNetCore", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("Microsoft.NET.Sdk", Sdk("Animal.Adoptions.Data"));
+        }
+
+        [Fact]
+        public void AdoptionsApi_ReferencesOnlyItsOwnLayersAndTheSharedProjects()
+        {
+            Assert.Equal(
+                ["Animal.Adoptions.Data", "Animal.Adoptions.Domain", "Animal.Contracts", "Animal.Security", "Animal.ServiceDefaults"],
+                ProjectReferences("Animal.Adoptions.Api"));
+        }
+
         // The Users service keeps the Milestone 3 rules inside its own three projects (WI-4).
         [Fact]
         public void UsersDomain_HasNoProjectOrPackageReferences()

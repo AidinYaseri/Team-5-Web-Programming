@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Lets a developer set ConnectionStrings:adoptionsdb locally (dotnet user-secrets). Never put credentials in appsettings. -->
+    <UserSecretsId>animal-adoptions-5b7e2f0a-team5</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+  </ItemGroup>
+
+  <!-- Milestone 3 layering inside the service: Api -> Data -> Domain (D2). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Animal.Adoptions.Domain\Animal.Adoptions.Domain.csproj" />
+    <ProjectReference Include="..\Animal.Adoptions.Data\Animal.Adoptions.Data.csproj" />
+  </ItemGroup>
+
+  <!-- Shared by every service. Never another service's projects: Catalog and Users are reached over HTTP (D2, D4). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Animal.Contracts\Animal.Contracts.csproj" />
+    <ProjectReference Include="..\Animal.Security\Animal.Security.csproj" />
+    <ProjectReference Include="..\Animal.ServiceDefaults\Animal.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>
