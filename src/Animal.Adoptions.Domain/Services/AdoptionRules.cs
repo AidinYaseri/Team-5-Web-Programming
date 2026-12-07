@@ -8,8 +8,9 @@ namespace Animal.Adoptions.Domain.Services
     // Pure business rules for adoption applications. Only Pending applications can be approved or rejected.
     //
     // Before the split, approving also set the pet's IsAvailable to false in the same database. Pets now belong to
-    // Catalog (D1, D3), so Adoptions can't change them. Instead, an approved application in this service is what
-    // marks the pet as adopted here: nobody can apply for it again, and no second application can be approved.
+    // Catalog (D1, D3): the service asks Catalog to mark the pet unavailable (D4), and an approved application here
+    // is what marks the pet as adopted for this service: nobody can apply for it again, and no second application
+    // can be approved.
     public static class AdoptionRules
     {
         // A pet that Catalog lists as unavailable, or that already has an approved application here,
@@ -33,6 +34,9 @@ namespace Animal.Adoptions.Domain.Services
             }
         }
 
+        // Only another approved application for the pet blocks this one. Catalog showing the pet as unavailable does not:
+        // marking it unavailable is the first step of approving (D4), so if that worked but saving the approval didn't,
+        // approving again must still succeed.
         public static void Approve(AdoptionApplication application, CatalogPet pet, bool alreadyAdopted)
         {
             ArgumentNullException.ThrowIfNull(application);
@@ -44,7 +48,11 @@ namespace Animal.Adoptions.Domain.Services
             }
 
             EnsurePending(application, "approved");
-            EnsureCanApply(pet, alreadyAdopted);
+
+            if (alreadyAdopted)
+            {
+                throw new EntityConflictException($"Pet {pet.Id} has already been adopted.");
+            }
 
             application.Status = AdoptionStatus.Approved;
         }

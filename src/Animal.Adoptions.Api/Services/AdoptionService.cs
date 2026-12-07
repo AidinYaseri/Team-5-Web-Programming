@@ -1,3 +1,4 @@
+using Animal.Adoptions.Api.Authorization;
 using Animal.Adoptions.Api.Clients;
 using Animal.Adoptions.Api.Contracts;
 using Animal.Adoptions.Api.Mapping;
@@ -11,11 +12,12 @@ using Animal.Contracts;
 
 namespace Animal.Adoptions.Api.Services
 {
-    // The pet comes from the Catalog service (D4). Every Catalog call happens before anything is staged,
+    // The pet comes from the Catalog service (D4). Every Catalog call happens before anything is saved,
     // so if Catalog is down or slow the request fails (503/500) with nothing saved.
     public sealed class AdoptionService(
         IAdoptionRepository adoptions,
         ICatalogClient catalog,
+        ICallerAccessToken callerToken,
         INotificationService notifications,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider) : IAdoptionService
@@ -30,7 +32,7 @@ namespace Animal.Adoptions.Api.Services
 
             var pet = await GetPetAsync(request.PetId, cancellationToken);
 
-            AdoptionRules.EnsureCanApply(pet, await adoptions.HasApprovedForPetAsync(pet.Id, cancellationToken));
+            AdoptionRules.EnsureCanApply(pet.ToCatalogPet(), await adoptions.HasApprovedForPetAsync(pet.Id, cancellationToken));
             AdoptionRules.EnsureNotAlreadyApplied(await adoptions.HasPendingAsync(userId, pet.Id, cancellationToken));
 
             var application = new AdoptionApplication
@@ -76,15 +78,16 @@ namespace Animal.Adoptions.Api.Services
             return results.Select(application => application.ToResponse()).ToList();
         }
 
-        // Approve one application, reject every other pending one for the same pet, notify each applicant,
-        // and save it all in one SaveChangesAsync so it either all happens or none of it does.
-        // Catalog is asked first, so a pet it has since removed or marked unavailable can't be approved.
+        // Approve one application, reject every other pending one for the same pet, notify each applicant, and save it all
+        // in one SaveChangesAsync. Before saving, Catalog is asked to mark the pet unavailable with the reviewer's token
+        // (D4): if that fails, nothing is saved. If it works but the save then fails, the pet already shows as unavailable
+        // while the application is still pending; approving again fixes it (the rules allow it, and PUT is repeatable).
         public async Task ApproveAsync(int id, CancellationToken cancellationToken = default)
         {
             var application = await FindAsync(id, cancellationToken);
             var pet = await GetPetAsync(application.PetId, cancellationToken);
 
-            AdoptionRules.Approve(application, pet, await adoptions.HasApprovedForPetAsync(pet.Id, cancellationToken));
+            AdoptionRules.Approve(application, pet.ToCatalogPet(), await adoptions.HasApprovedForPetAsync(pet.Id, cancellationToken));
             await notifications.CreateAsync(application.UserId, $"Your application to adopt {pet.Name} was approved.", cancellationToken);
 
             var others = await adoptions.GetOtherPendingForPetAsync(pet.Id, application.Id, cancellationToken);
@@ -92,6 +95,14 @@ namespace Animal.Adoptions.Api.Services
             {
                 AdoptionRules.Reject(other);
                 await notifications.CreateAsync(other.UserId, $"Your application to adopt {pet.Name} was not accepted because the pet was adopted.", cancellationToken);
+            }
+
+            // Only staged so far. Catalog first, then save.
+            var reviewerToken = callerToken.Value
+                ?? throw new InvalidOperationException("Approving needs the reviewer's access token to update Catalog.");
+            if (!await catalog.MarkUnavailableAsync(pet, reviewerToken, cancellationToken))
+            {
+                throw new EntityNotFoundException("Pet", pet.Id);
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -108,12 +119,9 @@ namespace Animal.Adoptions.Api.Services
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
-        private async Task<CatalogPet> GetPetAsync(int petId, CancellationToken cancellationToken)
-        {
-            var pet = await catalog.GetPetAsync(petId, cancellationToken)
+        private async Task<PetResponse> GetPetAsync(int petId, CancellationToken cancellationToken) =>
+            await catalog.GetPetAsync(petId, cancellationToken)
                 ?? throw new EntityNotFoundException("Pet", petId);
-            return pet.ToCatalogPet();
-        }
 
         private async Task<AdoptionApplication> FindAsync(int id, CancellationToken cancellationToken)
         {
