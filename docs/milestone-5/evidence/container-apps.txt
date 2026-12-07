@@ -1,0 +1,11 @@
+﻿# Container apps
+Resource group: rg-team5-animal
+Collected: 2026-12-06 21:31
+
+app       external url                                                                     running replicas
+---       -------- ---                                                                     ------- --------
+adoptions     True https://adoptions.mangobay-e19b5e46.canadacentral.azurecontainerapps.io Running 1-1     
+catalog       True https://catalog.mangobay-e19b5e46.canadacentral.azurecontainerapps.io   Running 1-1     
+client        True https://client.mangobay-e19b5e46.canadacentral.azurecontainerapps.io    Running 1-1     
+keycloak      True https://keycloak.mangobay-e19b5e46.canadacentral.azurecontainerapps.io  Running 1-1     
+users         True https://users.mangobay-e19b5e46.canadacentral.azurecontainerapps.io     Running 1-1     

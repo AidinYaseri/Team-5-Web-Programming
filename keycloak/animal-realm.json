@@ -639,6 +639,7 @@
     {
       "id": "dc67ee3a-4d0a-4981-828d-e210381a0f79",
       "clientId": "animal-client",
+      "secret": "${ANIMAL_CLIENT_SECRET}",
       "name": "Animal Adoption client (Blazor)",
       "rootUrl": "",
       "adminUrl": "",
@@ -648,7 +649,8 @@
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
         "http://localhost:5012/signin-oidc",
-        "https://localhost:7009/signin-oidc"
+        "https://localhost:7009/signin-oidc",
+        "${ANIMAL_CLIENT_URL}/signin-oidc"
       ],
       "webOrigins": [
         "+"
@@ -667,7 +669,7 @@
         "realm_client": "false",
         "client.secret.creation.time": "1794348774",
         "backchannel.logout.session.required": "true",
-        "post.logout.redirect.uris": "https://localhost:7009/signout-callback-oidc##http://localhost:5012/signout-callback-oidc",
+        "post.logout.redirect.uris": "https://localhost:7009/signout-callback-oidc##http://localhost:5012/signout-callback-oidc##${ANIMAL_CLIENT_URL}/signout-callback-oidc",
         "pkce.code.challenge.method": "S256",
         "backchannel.logout.revoke.offline.tokens": "false"
       },
@@ -2552,6 +2554,13 @@
     {
       "username": "adopter1",
       "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ANIMAL_ADOPTER_PASSWORD}",
+          "temporary": false
+        }
+      ],
       "firstName": "Ada",
       "lastName": "Adopter",
       "email": "adopter1@example.test",
@@ -2563,6 +2572,13 @@
     {
       "username": "adopter2",
       "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ANIMAL_ADOPTER_PASSWORD}",
+          "temporary": false
+        }
+      ],
       "firstName": "Ben",
       "lastName": "Adopter",
       "email": "adopter2@example.test",
@@ -2574,6 +2590,13 @@
     {
       "username": "staff1",
       "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ANIMAL_STAFF_PASSWORD}",
+          "temporary": false
+        }
+      ],
       "firstName": "Sky",
       "lastName": "Staff",
       "email": "staff1@example.test",

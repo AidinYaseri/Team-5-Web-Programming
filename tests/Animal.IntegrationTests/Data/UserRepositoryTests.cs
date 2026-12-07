@@ -1,5 +1,5 @@
-using Animal.Data.Repositories;
-using Animal.Domain.Entities;
+using Animal.Users.Data.Repositories;
+using Animal.Users.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Animal.IntegrationTests.Data

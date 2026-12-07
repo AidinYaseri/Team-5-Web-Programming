@@ -1,8 +1,8 @@
-using Animal.API.Contracts;
-using Animal.API.Services;
-using Animal.Data.Repositories;
-using Animal.Domain.Entities;
-using Animal.Domain.Exceptions;
+using Animal.Users.Api.Services;
+using Animal.Contracts;
+using Animal.Users.Data.Repositories;
+using Animal.Users.Domain.Entities;
+using Animal.Users.Domain.Exceptions;
 
 namespace Animal.UnitTests.Api
 {

@@ -60,7 +60,7 @@
         // Accounts without adoptions.review get 403 from the API, shown through ApiException as a readable message.
         try { _applications = (await Api.GetQueueAsync("Pending")).ToList(); _error = null; }
         catch (ApiException ex) { _error = ex.Message; _applications = []; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; _applications = []; }
+        catch (HttpRequestException) { _error = "Can't reach the service right now. Try again in a moment."; _applications = []; }
     }
 
     private async Task ConfirmAsync()
@@ -84,7 +84,7 @@
             await LoadAsync();
         }
         catch (ApiException ex) { _error = ex.Message; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; }
+        catch (HttpRequestException) { _error = "Can't reach the service right now. Try again in a moment."; }
         finally { _busy = false; }
     }
 }

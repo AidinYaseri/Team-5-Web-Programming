@@ -1,0 +1,15 @@
+﻿# Azure resources
+Resource group: rg-team5-animal
+Collected: 2026-12-06 21:31
+
+name                     type                                             location     
+----                     ----                                             --------     
+adoptions                Microsoft.App/containerApps                      canadacentral
+catalog                  Microsoft.App/containerApps                      canadacentral
+client                   Microsoft.App/containerApps                      canadacentral
+keycloak                 Microsoft.App/containerApps                      canadacentral
+users                    Microsoft.App/containerApps                      canadacentral
+acaenvywdcloymnzw64      Microsoft.App/managedEnvironments                canadacentral
+acaenvacrywdcloymnzw64   Microsoft.ContainerRegistry/registries           canadacentral
+aca_env_mi-ywdcloymnzw64 Microsoft.ManagedIdentity/userAssignedIdentities canadacentral
+acaenvlaw-ywdcloymnzw64  Microsoft.OperationalInsights/workspaces         canadacentral

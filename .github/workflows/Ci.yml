@@ -1,15 +1,38 @@
 name: CI
 
 on:
+  # Also on pushes to the Milestone 5 branch, so direct pushes and merged PRs get built and tested there too.
   push:
-    branches: [main]
+    branches: [main, feature/milestone-5-aspire-azure]
+  # "Run workflow" button on the Actions tab, to rerun CI on any branch by hand.
+  workflow_dispatch:
   pull_request:
-    branches: [main, feature/milestone-3-layered-service-development, feature/milestone-4-security]
+    branches: [main, feature/milestone-3-layered-service-development, feature/milestone-4-security, feature/milestone-5-aspire-azure]
 
 permissions:
   contents: read
 
 jobs:
+  # Milestone 5 (D9): no secret, connection string or key may be committed. On a pull request this scans only
+  # the PR's own commits, so the fake values planted in older leak tests are not re-reported.
+  secret-scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The action lists the PR's commits through the GitHub API.
+      pull-requests: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan the PR's commits for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build:
     runs-on: ubuntu-latest
 
@@ -30,10 +53,34 @@ jobs:
         run: dotnet build Team-5-Web-Programming.slnx --no-restore --configuration Release
 
       - name: Run tests
-        run: dotnet test Team-5-Web-Programming.slnx --no-build --configuration Release --verbosity normal
+        # Every test project in the solution, including each service's own. The .trx files are uploaded below
+        # when a test fails, so the failing test and its message can be read without rerunning.
+        run: dotnet test Team-5-Web-Programming.slnx --no-build --configuration Release --verbosity normal --logger "trx" --results-directory test-results
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/**/*.trx
 
       - name: Verify EF Core migrations
+        # One line per service's data project (Milestone 5, D3). For each one: fail if the model changed without a
+        # migration, then turn its migrations into SQL to prove they are valid. A project that isn't in the branch
+        # (an older branch) is skipped with a notice.
         run: |
           dotnet tool install --global dotnet-ef --version 10.*
           export PATH="$PATH:$HOME/.dotnet/tools"
-          dotnet ef migrations script --idempotent --configuration Release --output migrations.sql --project src/Animal.Data/Animal.Data.csproj --startup-project src/Animal.Data/Animal.Data.csproj
+          for project in \
+            src/Animal.Users.Data/Animal.Users.Data.csproj \
+            src/Animal.Catalog.Data/Animal.Catalog.Data.csproj \
+            src/Animal.Adoptions.Data/Animal.Adoptions.Data.csproj
+          do
+            if [ ! -f "$project" ]; then
+              echo "::notice::Skipped $project (not in this branch)"
+              continue
+            fi
+            echo "Checking $project"
+            dotnet ef migrations has-pending-model-changes --no-build --configuration Release --project "$project" --startup-project "$project"
+            dotnet ef migrations script --no-build --configuration Release --output "migrations-$(basename "$project" .csproj).sql" --project "$project" --startup-project "$project"
+          done

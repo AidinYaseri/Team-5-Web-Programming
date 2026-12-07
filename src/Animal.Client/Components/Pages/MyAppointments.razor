@@ -56,7 +56,7 @@
     {
         try { _appointments = (await Api.GetMineAsync()).ToList(); _error = null; }
         catch (ApiException ex) { _error = ex.Message; _appointments = []; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; _appointments = []; }
+        catch (HttpRequestException) { _error = "Can't reach the service right now. Try again in a moment."; _appointments = []; }
     }
 
     private async Task CancelAsync(int id)
@@ -64,6 +64,6 @@
         _confirmCancelId = null;
         try { await Api.CancelAsync(id); await LoadAsync(); }
         catch (ApiException ex) { _error = ex.Message; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; }
+        catch (HttpRequestException) { _error = "Can't reach the service right now. Try again in a moment."; }
     }
 }

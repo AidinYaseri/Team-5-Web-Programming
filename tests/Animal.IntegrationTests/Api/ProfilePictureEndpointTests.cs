@@ -1,18 +1,18 @@
+using Animal.Contracts;
 using System.Net;
-using System.Net.Http.Json;
 using System.Net.Http.Headers;
-using Animal.API.Contracts;
+using System.Net.Http.Json;
 
 namespace Animal.IntegrationTests.Api
 {
-    public class ProfilePictureEndpointTests : IClassFixture<AnimalApiFactory>
+    public class ProfilePictureEndpointTests : IClassFixture<UsersApiFactory>
     {
         private static readonly byte[] PngBytes = File.ReadAllBytes(
             Path.Combine(AppContext.BaseDirectory, "TestData", "profile-picture.png"));
 
-        private readonly AnimalApiFactory _factory;
+        private readonly UsersApiFactory _factory;
 
-        public ProfilePictureEndpointTests(AnimalApiFactory factory)
+        public ProfilePictureEndpointTests(UsersApiFactory factory)
         {
             _factory = factory;
         }

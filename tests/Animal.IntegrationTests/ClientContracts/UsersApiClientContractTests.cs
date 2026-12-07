@@ -6,10 +6,10 @@ using Animal.IntegrationTests.Api;
 
 namespace Animal.IntegrationTests.ClientContracts
 {
-    public sealed class UsersApiClientContractTests : IClassFixture<AnimalApiFactory>
+    public sealed class UsersApiClientContractTests : IClassFixture<UsersApiFactory>
     {
-        private readonly AnimalApiFactory _factory;
-        public UsersApiClientContractTests(AnimalApiFactory factory) => _factory = factory;
+        private readonly UsersApiFactory _factory;
+        public UsersApiClientContractTests(UsersApiFactory factory) => _factory = factory;
 
         [Fact]
         public async Task ProfileRequest_IsAcceptedAndEveryClientResponseFieldMatches()

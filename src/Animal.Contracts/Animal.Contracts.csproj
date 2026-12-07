@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared request and response DTOs only (Milestone 5, D2). No logic, no Domain or EF Core reference,
+       so any service (and the Adoptions service's HTTP clients) can use them without depending on another service. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

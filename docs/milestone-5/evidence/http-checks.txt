@@ -1,0 +1,13 @@
+﻿# HTTP checks (expected: 200, except users /api/users/me and adoptions /api/notifications = 401 without a token)
+Resource group: rg-team5-animal
+Collected: 2026-12-06 21:31
+
+keycloak   /realms/animal/.well-known/openid-configuration    200
+client     /                                                  200
+users      /health                                            200
+users      /api/users/me                                      401
+adoptions  /health                                            200
+adoptions  /api/notifications                                 401
+catalog    /health                                            200
+catalog    /api/pets                                          200
+catalog    /api/shelters                                      200

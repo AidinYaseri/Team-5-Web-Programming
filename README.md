@@ -2,129 +2,115 @@
 
 Team 5 · Web Programming III
 
-Animal Adoption is a .NET 10 web application with an ASP.NET Core API, a Blazor Server client, and SQL Server persistence. The client uses HTTP APIs and never references the data or domain projects.
+Animal Adoption is a .NET 10 web application split into three ASP.NET Core services (Catalog, Users, Adoptions) and a Blazor Server client, run together by .NET Aspire and deployed to Azure Container Apps. Sign-in goes through Keycloak. The client only talks to the services over HTTP and never references their data or domain projects.
 
 ## Projects
 
 ```text
-src/Animal.Client/   Blazor Server UI, OIDC sign-in, typed HTTP clients
-src/Animal.API/      REST controllers, request/response contracts, application services
-src/Animal.Domain/   Entities, enums, business rules, domain exceptions
-src/Animal.Data/     EF Core DbContext, configurations, migrations, repositories
-tests/               xUnit unit and API integration tests
-docs/diagrams/       Mermaid diagram sources and rendered images
+src/Animal.Catalog.Domain|Data|Api/     Pets and shelters (port 5101)
+src/Animal.Users.Domain|Data|Api/       Profiles and profile pictures (port 5102)
+src/Animal.Adoptions.Domain|Data|Api/   Adoption applications, visits and notifications (port 5103)
+src/Animal.Client/                      Blazor Server UI, OIDC sign-in, typed HTTP clients (port 5012)
+src/Animal.Contracts/                   Request and response DTOs shared by the services and their tests
+src/Animal.Security/                    JWT validation, scope policies, staff role, ICurrentUser
+src/Animal.ServiceDefaults/             Aspire health checks, telemetry, resilience, service discovery
+src/Animal.AppHost/                     Aspire composition, local and Azure
+keycloak/                               Keycloak image with the animal realm baked in
+tests/                                  One unit and one integration test project per service, plus shared ones
+docs/milestone-5/                       Decisions, deployment guide, evidence
 ```
 
-Project references flow inward: `Animal.API` references `Animal.Domain` and `Animal.Data`; `Animal.Data` references `Animal.Domain`. `Animal.Client` references none of the backend projects.
+Inside each service the Milestone 3 layering holds: Domain references nothing, Data references Domain, Api references its own Domain and Data plus the shared projects. A service never references another service's projects or database. `LayerDependencyTests` checks all of this in CI. Decisions and names: [docs/milestone-5/decisions.md](docs/milestone-5/decisions.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     Browser[Browser]
-    Client[Animal.Client<br/>Blazor Server]
-    Identity[Keycloak<br/>OIDC identity provider]
-    API[Animal.API<br/>REST endpoints]
-    Auth[JWT bearer + scope policies<br/>+ staff role]
-    Subject[Resolve token sub to User.ExternalId]
-    Services[Application services]
-    Domain[Animal.Domain<br/>entities + rules]
-    Data[Animal.Data<br/>EF Core repositories]
-    DB[(SQL Server)]
+    Client[client<br/>Blazor Server]
+    Keycloak[keycloak<br/>OIDC identity provider]
+    Catalog[catalog<br/>pets, shelters]
+    Users[users<br/>profiles, pictures]
+    Adoptions[adoptions<br/>applications, visits, notifications]
+    CatalogDb[(catalogdb)]
+    UsersDb[(users db)]
+    AdoptionsDb[(adoptionsdb)]
 
-    Browser <-->|interactive UI + session-key cookie| Client
-    Client <-->|authorization code + PKCE| Identity
-    Client -->|HTTP / JSON + bearer token| API
-    API --> Auth
-    Auth --> Subject
-    Subject --> Data
-    API --> Services
-    Services --> Domain
-    Services --> Data
-    Data --> DB
+    Browser <-->|UI + session-key cookie| Client
+    Client <-->|authorization code + PKCE| Keycloak
+    Client -->|bearer token| Catalog
+    Client -->|bearer token| Users
+    Client -->|bearer token| Adoptions
+    Adoptions -->|pet lookup, mark adopted| Catalog
+    Adoptions -->|who is me| Users
+    Catalog -->|pending applications before a delete| Adoptions
+    Catalog --> CatalogDb
+    Users --> UsersDb
+    Adoptions --> AdoptionsDb
 ```
 
-The client and API are separate processes. `Animal.Client` calls the API through typed `HttpClient` services. Sign-in uses Keycloak with the authorization code flow and PKCE. The session and the access token stay on the client's server (`InMemoryTicketStore`); the browser only gets an `HttpOnly` cookie holding a session key, so page scripts never see a token and signing out ends that device's session. The API validates every bearer token (signature, issuer, audience, lifetime) and checks a scope per operation, plus the `staff` role for staff operations. Details: [auth.md](docs/milestone-3/auth.md).
+Full diagrams (Mermaid source and PNG): [service diagram](docs/diagrams/service-diagram.mmd) with Azure Container Apps, the registry and the AppHost, [database diagram](docs/diagrams/database-diagram.mmd) with one database per service, and [services class diagram](docs/diagrams/services-class-diagram.mmd). To re-render a PNG after changing a `.mmd` file, paste it into https://mermaid.live and export PNG.
 
-### Sign-in and API request flow
+Each service owns its own database (D3). Calls between services forward the caller's own access token (D4), and every service validates the token itself (signature, issuer, audience, lifetime) and checks a scope per operation, plus the `staff` role for staff operations. The session and the access token stay on the client's server; the browser only gets an `HttpOnly` cookie holding a session key. Details: [auth.md](docs/milestone-3/auth.md) and [decisions.md](docs/milestone-5/decisions.md) (D4).
 
-```mermaid
-sequenceDiagram
-    actor Adopter
-    participant Client as Blazor Client
-    participant IdP as OIDC Provider
-    participant API as Animal API
-    Adopter->>Client: Choose Sign in
-    Client->>IdP: Authorization request (code + PKCE challenge)
-    IdP-->>Client: Authorization code
-    Client->>IdP: Exchange code with PKCE verifier
-    IdP-->>Client: ID token and API access token
-    Client-->>Adopter: Server-side session (cookie holds only a session key)
-    Client->>API: HTTP request with bearer access token
-    API->>API: Validate signature, issuer, audience, lifetime, scope (and staff role)
-    API-->>Client: JSON response
-```
+## Run with Aspire
 
-Source diagrams: [service-diagram.mmd](docs/diagrams/service-diagram.mmd) and [services-class-diagram.mmd](docs/diagrams/services-class-diagram.mmd). The database diagram is [database-diagram.png](docs/diagrams/database-diagram.png) (source: [database-diagram.mmd](docs/diagrams/database-diagram.mmd)). To re-render the PNGs after changing a `.mmd` file, use https://mermaid.live or `npx @mermaid-js/mermaid-cli -i <file>.mmd -o <file>.png`.
+The AppHost starts everything with one command: Keycloak, a SQL Server container (one database per service), the three services and the client. The services find each other by name (`catalog`, `users`, `adoptions`).
 
-## Run locally
-
-Prerequisites (each machine, once):
-
-- **.NET 10 SDK.** Check with `dotnet --list-sdks`; a .NET 8 SDK alone gives `NETSDK1045`. Install with `winget install Microsoft.DotNet.SDK.10` or from https://aka.ms/dotnet/download.
-- **SQL Server Express LocalDB** (comes with Visual Studio, or install `SqlLocalDB.msi` from the SQL Server Express download → *Download Media* → *LocalDB*). Check with `sqllocaldb info`. Without it the API answers 500 on every database call. To use another SQL Server, override `ConnectionStrings:AnimalDb` with a user-secret for `src/Animal.API` or the `ConnectionStrings__AnimalDb` environment variable (steps in [secrets-and-config.md](docs/milestone-4/secrets-and-config.md#local-setup)).
-- **EF Core tools 10:** `dotnet tool install --global dotnet-ef --version 10.0.12` (or `update` if an older version is installed).
-
-If a build fails with `The file is locked by: "Animal.API (...)"`, stop the running API first.
-
-Restore and build the solution:
+Prerequisites, once per machine: the .NET 10 SDK, **Docker Desktop running**, and the Aspire CLI:
 
 ```powershell
-dotnet restore Team-5-Web-Programming.slnx
-dotnet build Team-5-Web-Programming.slnx
+dotnet tool install --global Aspire.Cli --version 17.0.0
 ```
 
-In one terminal, start the API:
+Choose the secret values once. They stay in your user profile, never in the repository, and Keycloak gets the same values when it imports the realm. This generates random ones:
 
 ```powershell
-dotnet run --project src/Animal.API
+function New-Secret($n) { -join ((48..57)+(65..90)+(97..122) | Get-Random -Count $n | ForEach-Object {[char]$_}) }
+dotnet user-secrets set "Parameters:keycloak-client-secret" (New-Secret 40) --project src/Animal.AppHost
+dotnet user-secrets set "Parameters:keycloak-admin-password" (New-Secret 20) --project src/Animal.AppHost
+dotnet user-secrets set "Parameters:test-adopter-password" (New-Secret 16) --project src/Animal.AppHost
+dotnet user-secrets set "Parameters:test-staff-password" (New-Secret 16) --project src/Animal.AppHost
 ```
 
-The API listens on `http://localhost:5015` and `https://localhost:7298`. Its OpenAPI document is available at `/openapi/v1.json` in Development.
-
-In a second terminal, start the client:
+See them with `dotnet user-secrets list --project src/Animal.AppHost`. Then, from the repository root:
 
 ```powershell
-dotnet run --project src/Animal.Client
+aspire run
 ```
 
-The client listens on `http://localhost:5012` and uses `AnimalApi:BaseUrl` from its configuration to reach the API. Browse pets without signing in.
+Open the dashboard link it prints. When every resource is **Running** and healthy, open the `client` endpoint and sign in as `adopter1` or `staff1`. Each service applies its migrations on startup and has `/health` and `/alive`.
 
-In Visual Studio, you can start both processes together by right-clicking the solution, choosing **Configure Startup Projects**, selecting **Multiple startup projects**, and setting both `Animal.API` and `Animal.Client` to **Start**. The API must be listening on `http://localhost:5015` before the client loads API-backed pages.
+## Run one service on its own
 
-### Sign-in (Keycloak)
-
-Sign-in uses a local Keycloak in Docker. Follow [identity-provider-setup.md](docs/milestone-4/identity-provider-setup.md) once (about 10 minutes): it starts Keycloak with `docker compose` in `keycloak/`, imports the `animal` realm, and creates the test users `adopter1`, `adopter2` and `staff1` (staff role).
-
-The authority, audience and client ID are already in `appsettings.Development.json`. The only value you set yourself is the client secret, which stays out of the repository:
+Each service also starts on its own with `dotnet run`, on its D5 port, using the settings in its `appsettings.Development.json`:
 
 ```powershell
-dotnet user-secrets set "Authentication:ClientSecret" "<secret from Keycloak>" --project src/Animal.Client
+dotnet run --project src/Animal.Catalog.Api      # http://localhost:5101
+dotnet run --project src/Animal.Users.Api        # http://localhost:5102
+dotnet run --project src/Animal.Adoptions.Api    # http://localhost:5103
+dotnet run --project src/Animal.Client           # http://localhost:5012
 ```
 
-The Keycloak admin password goes in `keycloak/.env` (gitignored, copy `.env.example`). The API maps the validated token's `sub` to the local user's `ExternalId`; the provider never sends the database's numeric user ID. The local API CORS origin is configurable through `Cors:ClientOrigin` (Development defaults to `http://localhost:5012`).
+Started this way, Catalog and Adoptions need **SQL Server Express LocalDB** (`sqllocaldb info` to check), Users uses a local SQLite file, and sign-in needs Keycloak from Docker Compose ([identity-provider-setup.md](docs/milestone-4/identity-provider-setup.md)). The services find each other through the `Services` section of their `appsettings.Development.json`. `aspire run` is the easier way to run the whole thing.
 
-### Profile picture
+## Deploy to Azure
 
-Signed-in users can upload a PNG or JPEG on **My profile**. The API (`/api/users/me/picture`) checks the file's real format and declared type, rejects files over 2 MB or 2048 × 2048 pixels before decoding, re-encodes the image with SkiaSharp (removing metadata), and stores it in the `ProfilePictures` table, so it shows on every device the user signs in on. There is no route with a user id: each user can only reach their own picture.
+`aspire deploy --clear-cache` deploys the same AppHost to Azure Container Apps in `rg-team5-animal` (Canada Central). The full steps, the problems we hit with Azure for Students and their fixes, the evidence script and the teardown are in [docs/milestone-5/deployment.md](docs/milestone-5/deployment.md).
+
+## Tear down
+
+After the demo, delete the resource group. This removes every Azure resource the deployment created:
+
+```powershell
+az group delete --name rg-team5-animal --yes --no-wait
+```
+
+`az group exists --name rg-team5-animal` prints `false` once the deletion has finished.
 
 ## Data and tests
 
-EF Core mappings are in `src/Animal.Data/Configurations`; migrations are in `src/Animal.Data/Migrations`. Apply migrations with:
-
-```powershell
-dotnet ef database update --project src/Animal.Data --startup-project src/Animal.Data
-```
+Each service has its own `DbContext` and migrations in its Data project (`src/Animal.<Service>.Data/Migrations`). On Azure the services use SQLite instead, because our subscription can't create Azure SQL (D8).
 
 Run the whole test suite with:
 
@@ -132,26 +118,29 @@ Run the whole test suite with:
 dotnet test Team-5-Web-Programming.slnx
 ```
 
-The tests need no Keycloak, Docker or database server: they sign their own test tokens and use in-memory SQLite. CI runs them on every pull request into `main` or the milestone branch.
+The tests need no Keycloak, Docker or database server: they sign their own test tokens and use in-memory SQLite, and calls to other services are faked. CI runs them, plus a migration check for every service, on every push to the milestone branch and every pull request.
 
-| Type | Where | What it covers | Run only these |
-|---|---|---|---|
-| Unit | `tests/Animal.UnitTests` | Domain rules, application services with fakes, client API classes and token handling, layer rules | `dotnet test tests/Animal.UnitTests` |
-| Integration | `tests/Animal.IntegrationTests/Api`, `Data`, `Client` | API status codes and responses through the real `Program.cs`, repositories, authentication and authorization, upload rules, failure handling, the client host | `dotnet test tests/Animal.IntegrationTests` |
-| Contract | `tests/Animal.IntegrationTests/ClientContracts` | Each client API class against the real API, plus client failure handling ([testing.md](docs/milestone-4/testing.md)) | `dotnet test tests/Animal.IntegrationTests --filter "FullyQualifiedName~ClientContracts"` |
-| End-to-end | `CrossDeviceProfileTests`, `ClientSignOutTests` | The cross-device profile and picture journey and sign-out, plus a manual check with Keycloak ([cross-device-manual-check.md](docs/milestone-4/cross-device-manual-check.md)) | `dotnet test tests/Animal.IntegrationTests --filter "FullyQualifiedName~CrossDevice\|FullyQualifiedName~ClientSignOut"` |
+| Project | What it covers |
+|---|---|
+| `tests/Animal.Catalog.UnitTests` | Pet and shelter rules, the pet service with fakes |
+| `tests/Animal.Catalog.IntegrationTests` | Catalog endpoints, authentication and authorization, repositories, the Adoptions check on delete, client contract tests for pets and shelters |
+| `tests/Animal.Adoptions.UnitTests` | Adoption, visit and notification rules, the adoption service |
+| `tests/Animal.Adoptions.IntegrationTests` | Adoptions endpoints, failures of Catalog and Users, provider and client contract tests |
+| `tests/Animal.UnitTests` | User and picture rules, the user service, scope policies, client API classes and token handling, layer rules |
+| `tests/Animal.IntegrationTests` | Users endpoints and picture rules, the cross-device journey, the client host and sign-out, client failure handling |
 
-## Security documents (Milestone 4)
+Tests that moved or were removed when the API was split: [test-moves.md](docs/milestone-5/test-moves.md).
 
-- [decisions.md](docs/milestone-4/decisions.md): security decisions (identity provider, tokens, picture rules, storage, secrets)
-- [api-contracts.md](docs/milestone-4/api-contracts.md): picture endpoints and authorization changes
-- [threat-model.md](docs/milestone-4/threat-model.md): threats, mitigations and the tests that prove them
-- [secrets-and-config.md](docs/milestone-4/secrets-and-config.md): which settings are secret and where they live
-- [auth.md](docs/milestone-3/auth.md): scope and role required by every endpoint
+## Security documents
+
+- [docs/milestone-4/decisions.md](docs/milestone-4/decisions.md): security decisions (identity provider, tokens, picture rules, storage, secrets)
+- [docs/milestone-4/threat-model.md](docs/milestone-4/threat-model.md): threats, mitigations and the tests that prove them
+- [docs/milestone-4/secrets-and-config.md](docs/milestone-4/secrets-and-config.md): which settings are secret and where they live
+- [docs/milestone-3/auth.md](docs/milestone-3/auth.md): scope and role required by every endpoint
 
 ## Team conventions
 
-- Work from an issue and branch, then submit a pull request for peer review.
+- Work from an issue and branch, then submit a pull request into the milestone branch for peer review.
 - Keep `bin/`, `obj/`, `.vs/`, and `*.user` files out of commits.
 - Keep Mermaid sources, README diagrams, and rendered images in sync when the architecture changes.
 - Use only fictional data in seed rows and tests. Never commit credentials, access tokens, or production connection strings.

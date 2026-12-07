@@ -47,6 +47,6 @@
     {
         try { _applications = (await Api.GetMineAsync()).ToList(); _error = null; }
         catch (ApiException ex) { _error = ex.Message; _applications = []; }
-        catch (HttpRequestException) { _error = "Can't reach the API. Is Animal.API running?"; _applications = []; }
+        catch (HttpRequestException) { _error = "Can't reach the service right now. Try again in a moment."; _applications = []; }
     }
 }
