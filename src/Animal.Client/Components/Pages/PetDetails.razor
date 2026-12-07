@@ -92,7 +92,7 @@ else
         }
         catch (HttpRequestException)
         {
-            _error = "Can't reach the API. Is Animal.API running?";
+            _error = "Can't reach the service right now. Try again in a moment.";
             _pet = null;
         }
     }
@@ -110,7 +110,7 @@ else
             _applyMessage = $"Your application for {_pet.Name} was sent.";
         }
         catch (ApiException ex) { _applyError = ex.Message; }
-        catch (HttpRequestException) { _applyError = "Can't reach the API. Is Animal.API running?"; }
+        catch (HttpRequestException) { _applyError = "Can't reach the service right now. Try again in a moment."; }
         finally { _applying = false; }
     }
 }

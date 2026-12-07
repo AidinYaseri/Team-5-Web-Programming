@@ -81,7 +81,7 @@ else
         }
         catch (HttpRequestException)
         {
-            _error = "Can't reach the API. Is Animal.API running?";
+            _error = "Can't reach the service right now. Try again in a moment.";
             _shelters = [];
         }
     }
@@ -102,7 +102,7 @@ else
         }
         catch (HttpRequestException)
         {
-            _error = "Can't reach the API. Is Animal.API running?";
+            _error = "Can't reach the service right now. Try again in a moment.";
         }
     }
 }

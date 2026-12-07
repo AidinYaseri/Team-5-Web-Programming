@@ -82,31 +82,25 @@ else
         .WithHttpHealthCheck("/health/ready", endpointName: "management");
 }
 
-// Only the client calls it, from its server. Locally it is internal to the AppHost; on Azure it is public (see below).
-var api = builder.AddDotnetProject("api", "../Animal.API/Animal.API.csproj")
-    .WaitFor(keycloak)
-    .WithEnvironment("Authentication__Authority", authority)
-    // The audience the realm puts in access tokens. appsettings.json only has a placeholder, so without this
-    // every call on Azure (Production) would be refused with 401.
-    .WithEnvironment("Authentication__Audience", "animal-api");
-
 // Locally: one SQL Server container, with one database per service (D3, D8). On Azure each service uses SQLite instead.
 var sql = isPublish ? null : builder.AddSqlServer("sql").WithDataVolume();
 
+// Catalog (WI-3, #76): pets and shelters, with its own database (D1, D3). Reads are public; staff change them.
+// Before deleting a pet it asks Adoptions whether the pet has a pending application (D4); that address is set
+// below, once "adoptions" exists.
+var catalog = builder.AddDotnetProject("catalog", "../Animal.Catalog.Api/Animal.Catalog.Api.csproj")
+    .WaitFor(keycloak)
+    .WithEnvironment("Authentication__Authority", authority)
+    .WithEnvironment("Authentication__Audience", "animal-api");
+
 if (isPublish)
 {
-    // On Azure: a SQLite file inside the API container (D8, changed). Our Azure for Students subscription
-    // refuses to create Azure SQL ("ProvisioningDisabled" in canadacentral, westus and northcentralus), and the
-    // express environment can't run a SQL Server container (no TCP ingress). The API builds the schema and the
-    // seed data on start. The file is lost when the container restarts, so the API runs exactly one replica.
-    // Public on Azure (D10, changed): the express environment's proxy has no valid certificate for the internal
-    // address (api.internal.<domain>), so the client couldn't connect over HTTPS, and plain HTTP isn't allowed.
-    // Safe because every endpoint needs a valid token and scope (deny by default) except reading pets and
-    // shelters, which are public pages anyway.
-    api
+    // Same as the other services on Azure (D8 and D10, changed): SQLite inside the container (schema and seed data
+    // created at start), one replica, public HTTPS.
+    catalog
         .WithExternalHttpEndpoints()
         .WithEnvironment("Database__Provider", "Sqlite")
-        .WithEnvironment("ConnectionStrings__AnimalDb", "Data Source=/tmp/animal.db")
+        .WithEnvironment("ConnectionStrings__catalogdb", "Data Source=/tmp/catalog.db")
         .PublishAsAzureContainerApp((_, app) =>
         {
             OneReplica(app);
@@ -115,12 +109,10 @@ if (isPublish)
 }
 else
 {
-    // Locally: SQL Server in a container, data kept in a volume. The database starts empty, so the API applies
-    // its migrations when it starts. Until the split (WI-3 to WI-5), the current API keeps its single database.
-    var animalDb = sql!.AddDatabase("animaldb");
-    api
-        .WithReference(animalDb)
-        .WaitFor(animalDb)
+    var catalogDb = sql!.AddDatabase("catalogdb");
+    catalog
+        .WithReference(catalogDb)
+        .WaitFor(catalogDb)
         .WithEnvironment("Database__MigrateOnStartup", "true");
 }
 
@@ -158,10 +150,7 @@ var adoptions = builder.AddDotnetProject("adoptions", "../Animal.Adoptions.Api/A
     .WaitFor(users)
     .WithEnvironment("Authentication__Authority", authority)
     .WithEnvironment("Authentication__Audience", "animal-api")
-    // TEMPORARY, until WI-3 (catalog) is registered here: the current API still answers GET and PUT /api/pets/{id}
-    // with the same DTOs, so "catalog" points at it. Then replace this WaitFor and the services__catalog lines
-    // below with .WithReference(catalog).WaitFor(catalog) locally and https://catalog.{domain} on Azure.
-    .WaitFor(api);
+    .WaitFor(catalog);
 
 if (isPublish)
 {
@@ -171,7 +160,7 @@ if (isPublish)
         .WithExternalHttpEndpoints()
         .WithEnvironment("Database__Provider", "Sqlite")
         .WithEnvironment("ConnectionStrings__adoptionsdb", "Data Source=/tmp/adoptions.db")
-        .WithEnvironment("services__catalog__https__0", ReferenceExpression.Create($"https://api.{acaDomain}"))
+        .WithEnvironment("services__catalog__https__0", ReferenceExpression.Create($"https://catalog.{acaDomain}"))
         .WithEnvironment("services__users__https__0", ReferenceExpression.Create($"https://users.{acaDomain}"))
         .PublishAsAzureContainerApp((_, app) =>
         {
@@ -186,8 +175,19 @@ else
         .WithReference(adoptionsDb)
         .WaitFor(adoptionsDb)
         .WithReference(users)
-        .WithEnvironment("Database__MigrateOnStartup", "true")
-        .WithEnvironment("services__catalog__http__0", api.GetEndpoint("http"));
+        .WithReference(catalog)
+        .WithEnvironment("Database__MigrateOnStartup", "true");
+}
+
+// Catalog's address for Adoptions. Not WithReference: Adoptions already references Catalog, so the address is set
+// directly in the same form service discovery reads ("services__adoptions__...").
+if (isPublish)
+{
+    catalog.WithEnvironment("services__adoptions__https__0", ReferenceExpression.Create($"https://adoptions.{acaDomain}"));
+}
+else
+{
+    catalog.WithEnvironment("services__adoptions__http__0", adoptions.GetEndpoint("http"));
 }
 
 // The Blazor client (WI-6). Its typed API clients call "catalog", "users" and "adoptions" by service discovery name;
@@ -196,10 +196,7 @@ var client = builder.AddDotnetProject("client", "../Animal.Client/Animal.Client.
     .WaitFor(keycloak)
     .WaitFor(users)
     .WaitFor(adoptions)
-    // TEMPORARY, until WI-3 (catalog) is registered here: the current API still serves pets and shelters,
-    // so "catalog" points at it. Then replace this WaitFor and the services__catalog lines below with
-    // .WithReference(catalog).WaitFor(catalog) locally and https://catalog.{domain} on Azure.
-    .WaitFor(api)
+    .WaitFor(catalog)
     .WithEnvironment("Authentication__Authority", authority)
     // Only appsettings.Development.json has it, so without this sign-in is turned off on Azure (Production).
     .WithEnvironment("Authentication__ClientId", "animal-client")
@@ -211,7 +208,7 @@ if (isPublish)
     client
         // On Azure the services are reached at their public HTTPS addresses (D10, changed): the express
         // environment can't serve internal HTTPS, so WithReference's internal addresses wouldn't work.
-        .WithEnvironment("services__catalog__https__0", ReferenceExpression.Create($"https://api.{acaDomain}"))
+        .WithEnvironment("services__catalog__https__0", ReferenceExpression.Create($"https://catalog.{acaDomain}"))
         .WithEnvironment("services__users__https__0", ReferenceExpression.Create($"https://users.{acaDomain}"))
         .WithEnvironment("services__adoptions__https__0", ReferenceExpression.Create($"https://adoptions.{acaDomain}"))
         // Behind the ingress, use the original https scheme and host when building the sign-in redirect URL.
@@ -228,7 +225,7 @@ else
     client
         .WithReference(users)
         .WithReference(adoptions)
-        .WithEnvironment("services__catalog__http__0", api.GetEndpoint("http"));
+        .WithReference(catalog);
 }
 
 builder.Build().Run();

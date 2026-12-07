@@ -1,4 +1,4 @@
-using Animal.Data.Context;
+using Animal.Users.Data.Context;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,13 +20,13 @@ namespace Animal.IntegrationTests.Data
         }
 
         // A new context each time, like a new HTTP request, so tests don't pass just because EF cached the entity.
-        public AnimalDbContext CreateContext()
+        public UsersDbContext CreateContext()
         {
-            var options = new DbContextOptionsBuilder<AnimalDbContext>()
+            var options = new DbContextOptionsBuilder<UsersDbContext>()
                 .UseSqlite(_connection)
                 .Options;
 
-            return new AnimalDbContext(options);
+            return new UsersDbContext(options);
         }
 
         public void Dispose()

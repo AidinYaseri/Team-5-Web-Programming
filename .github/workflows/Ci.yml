@@ -66,13 +66,12 @@ jobs:
 
       - name: Verify EF Core migrations
         # One line per service's data project (Milestone 5, D3). For each one: fail if the model changed without a
-        # migration, then turn its migrations into SQL to prove they are valid. A project that isn't in this
-        # branch yet (or was removed, like Animal.Data after the split, D2) is skipped with a notice.
+        # migration, then turn its migrations into SQL to prove they are valid. A project that isn't in the branch
+        # (an older branch) is skipped with a notice.
         run: |
           dotnet tool install --global dotnet-ef --version 10.*
           export PATH="$PATH:$HOME/.dotnet/tools"
           for project in \
-            src/Animal.Data/Animal.Data.csproj \
             src/Animal.Users.Data/Animal.Users.Data.csproj \
             src/Animal.Catalog.Data/Animal.Catalog.Data.csproj \
             src/Animal.Adoptions.Data/Animal.Adoptions.Data.csproj

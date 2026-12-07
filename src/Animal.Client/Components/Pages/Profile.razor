@@ -162,7 +162,7 @@ else
         }
         catch (HttpRequestException)
         {
-            _errors = ["Can't reach the API. Is Animal.API running?"];
+            _errors = ["Can't reach the service right now. Try again in a moment."];
         }
 
         StateHasChanged();
@@ -186,7 +186,7 @@ else
         }
         catch (HttpRequestException)
         {
-            _errors = ["Can't reach the API. Is Animal.API running?"];
+            _errors = ["Can't reach the service right now. Try again in a moment."];
         }
         finally
         {

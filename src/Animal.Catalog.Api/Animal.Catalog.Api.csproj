@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Catalog service (Milestone 5, WI-3): pets and shelters. Port 5101 when started on its own (D5). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>animal-catalog-api-team5</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Animal.Catalog.Domain\Animal.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\Animal.Catalog.Data\Animal.Catalog.Data.csproj" />
+    <ProjectReference Include="..\Animal.Contracts\Animal.Contracts.csproj" />
+    <ProjectReference Include="..\Animal.Security\Animal.Security.csproj" />
+    <ProjectReference Include="..\Animal.ServiceDefaults\Animal.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

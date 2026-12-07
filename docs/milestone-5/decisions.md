@@ -72,12 +72,13 @@ tests/
 | Adoptions | Catalog | `GET /api/pets/{id}` to check the pet exists and get its name and shelter | none (the endpoint is anonymous) |
 | Adoptions | Users | `GET /api/users/me` to turn the caller's `sub` into the local user id (replaces the claims transformation that read the Users table directly) | the caller's own access token, forwarded (it must carry `users.read`, which the client always requests) |
 | Adoptions | Catalog | On approval: `PUT /api/pets/{id}` with the pet's current fields and `isAvailable: false`, so Catalog's list stops showing an adopted pet (Milestone 4 did this in the same transaction) | the approving staff member's token, forwarded (staff tokens have `pets.write` and the staff role, the same people allowed to edit pets) |
+| Catalog | Adoptions | Before deleting a pet: `GET /api/adoptions?status=Pending`, to keep the Milestone 4 rule that a pet with a pending application can't be deleted (409). Added during WI-3 | the staff member's token, forwarded (staff tokens have `adoptions.review` and the staff role) |
 
 - Clients use service discovery (`https+http://catalog`, `https+http://users`), never hard-coded `localhost` ports.
 - A failed or slow call becomes the Milestone 4 generic failure (503 for a timeout, 500 otherwise), with nothing saved.
 - On approval, Adoptions calls Catalog **first** and saves the approval only if that worked. If the save then fails, the pet is already shown as unavailable while the application is still pending; approving again fixes it (setting `isAvailable: false` twice does nothing more). That's the trade-off of not sharing a database, and it's simpler than a message queue at our size.
 - `PUT` replaces every field, so a staff edit to the same pet at the exact same moment could be overwritten. Accepted for this milestone. A small `availability` endpoint in Catalog would remove that risk if we have time.
-- Until WI-3 is in the AppHost, the `catalog` name (for Adoptions and the client) points at the old `api`, which still answers the pet calls. `users` is the real Users service (WI-4). The `catalog` lines are marked in `AppHost.cs` and get swapped when Catalog lands.
+- `catalog`, `users` and `adoptions` are all the real services (WI-3, WI-4, WI-5). Catalog and Adoptions call each other, each for one rule. Only Adoptions waits for Catalog at startup, so there's no startup loop, and Catalog gets Adoptions' address directly (`services__adoptions__...`) because Adoptions already references Catalog.
 - Contract tests feed the Adoptions clients JSON produced by the real Catalog and Users DTOs (the check we added to our code-review agent in Milestone 4 Part 2).
 - Every service still validates the token itself (signature, issuer, audience, lifetime) and checks its own scopes and staff role.
 
