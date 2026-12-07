@@ -37,6 +37,7 @@ The live deployment from WI-7 (`deployment.md`) and WI-8 (`verification.md`). Ch
 | `adoptions` health | https://adoptions.mangobay-e19b5e46.canadacentral.azurecontainerapps.io/health |
 | `users` without a token | https://users.mangobay-e19b5e46.canadacentral.azurecontainerapps.io/api/users/me |
 | `adoptions` without a token | https://adoptions.mangobay-e19b5e46.canadacentral.azurecontainerapps.io/api/notifications |
+| Azure resource list (no subscription id) | https://github.com/AidinYaseri/Team-5-Web-Programming/blob/feature/milestone-5-aspire-azure/docs/milestone-5/evidence/azure-resources.txt |
 
 Open them as tabs in this order before the demo starts (§3), so nobody types a URL live.
 
@@ -44,7 +45,7 @@ Open them as tabs in this order before the demo starts (§3), so nobody types a 
 
 | # | Check | Expected |
 |---|---|---|
-| P1 | Every URL in §2 opens in a **private** window | client pets page; `Healthy` three times; 401 twice |
+| P1 | Every URL in §2 opens in a **private** window | client pets page; `Healthy` three times; 401 twice; the resource list |
 | P2 | Demo data (Catalog, `GET catalog/api/pets`) | **Biscuit** is Available and has no application. **Pepper** has a pending application (needed for part C's 409). See §7 if not |
 | P3 | Sign in as `adopter1`, open **My profile** | The profile is saved (the Users database is empty after a restart; if it is, save the display name once). Sign out again |
 | P4 | Sign in as `staff1`, open **Review applications** | Only the expected pending applications (Pepper, Luna); none for Biscuit. Sign out again |
@@ -60,8 +61,9 @@ Open them as tabs in this order before the demo starts (§3), so nobody types a 
 |---|---|---|---|
 | 0:00 | Show the `client` tab, point at the padlock and the `azurecontainerapps.io` address | Pets page over HTTPS, five pets, nav shows **Sign in** | "Everything you see runs from the same AppHost we use locally, deployed with one `aspire deploy`." |
 | 0:20 | Switch to the three `/health` tabs | `Healthy` on `catalog`, `users`, `adoptions` | "Three services, each with its own database and its own health check from ServiceDefaults." |
-| 0:45 | Switch to the two no-token tabs | Blank page, status **401** (show it with F12 → Network if asked) | "The APIs are reachable because Azure for Students only gives us an express environment, but every protected endpoint still refuses a request without a valid Keycloak token." |
-| 1:05 | Back to the `client` tab, hand over | | "Chloe will use it as an adopter." |
+| 0:40 | Switch to the two no-token tabs | Blank page, status **401** (show it with F12 → Network if asked) | "The APIs are reachable because Azure for Students only gives us an express environment, but every protected endpoint still refuses a request without a valid Keycloak token." |
+| 0:55 | Switch to the resource list tab (`evidence/azure-resources.txt` on GitHub) | `rg-team5-animal` in canadacentral: five container apps, the `aca-env` environment, its container registry, managed identity and log workspace | "This is everything in our resource group, collected with the subscription id removed. Deleting the group after the demo removes all of it." |
+| 1:10 | Back to the `client` tab, hand over | | "Chloe will use it as an adopter." |
 
 ### B. The adopter journey (Chloe, 1:15 to 3:30)
 
@@ -96,7 +98,7 @@ Open them as tabs in this order before the demo starts (§3), so nobody types a 
 
 Cut in this order and keep going:
 
-1. Part A's no-token tabs (0:45): say it instead, the evidence is in `evidence/http-checks.txt`. Saves 20 s.
+1. Part A's no-token tabs (0:40): say it instead, the evidence is in `evidence/http-checks.txt`. Saves 20 s.
 2. Part B's **My applications** (3:00). Saves 15 s.
 3. Part C's Pepper delete (4:45): point at `verification.md` §3 and `deployment.md` "Check it" step 5. Saves 30 s.
 
@@ -105,7 +107,7 @@ At 6:45, whatever is left, go straight to part D.
 ## 6. Secrets on screen
 
 - Never show a password field being typed in on the projector. Either pause the screen share or move the browser window to the laptop screen while typing, then bring it back.
-- Never open the Azure portal on the projector during the demo: the resource group overview shows the subscription id. Resource evidence is in `evidence/` with the id removed.
+- Never open the Azure portal on the projector during the demo: the resource group overview shows the subscription id. Show the resource list from `evidence/azure-resources.txt` instead (part A, 0:55): it was collected with the id removed.
 - Never open `dotnet user-secrets list`, the AppHost's user-secrets folder, or a Container App's **Secrets** blade.
 - F12 → Network is fine for showing a status code. Don't open a request's headers: the client's server keeps the token, but a cookie value is still a session key.
 
