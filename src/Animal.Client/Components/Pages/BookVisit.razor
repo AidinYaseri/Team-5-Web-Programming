@@ -1,6 +1,8 @@
 @page "/pets/{PetId:int}/visit"
 @rendermode InteractiveServer
 @inject AppointmentsApiClient Api
+@inject IJSRuntime JS
+@inject TimeProvider Clock
 
 <PageTitle>Book a visit</PageTitle>
 
@@ -14,6 +16,7 @@
                 Visit date and time
                 <InputDate @bind-Value="_request.AppointmentDate" Type="InputDateType.DateTimeLocal" />
             </label>
+            <p class="hint">Times are in your time zone: <strong>@_timeZone.Id</strong></p>
             <button type="submit" disabled="@_saving">@(_saving ? "Booking…" : "Book visit")</button>
         </EditForm>
         @if (_error is not null) { <p class="error" role="alert">@_error</p> }
@@ -29,13 +32,36 @@
     private bool _success;
     private string? _error;
 
+    // The form runs on the server, so the selected time is read in the visitor's zone (from the browser), never
+    // the server's. It starts as UTC and switches to the browser's zone once the circuit is connected.
+    private TimeZoneInfo _timeZone = TimeZoneInfo.Utc;
+
     protected override void OnParametersSet() => _request = new CreateAppointmentRequest { PetId = PetId };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            var browserZone = await JS.InvokeAsync<string?>("animalClient.getTimeZone");
+            _timeZone = VisitTimeConverter.FindTimeZone(browserZone);
+            StateHasChanged();
+        }
+        catch (JSException) { /* Keep UTC; the form already shows which zone it uses. */ }
+    }
 
     private async Task BookAsync()
     {
-        if (_request.AppointmentDate is null || _request.AppointmentDate.Value <= DateTime.Now)
+        _success = false;
+        if (_request.AppointmentDate is null)
         {
-            _error = "Choose a date and time in the future.";
+            _error = VisitTimeConverter.PastTimeMessage;
+            return;
+        }
+
+        if (!VisitTimeConverter.TryConvertToUtc(_request.AppointmentDate.Value, _timeZone, Clock.GetUtcNow(), out var utc, out var error))
+        {
+            _error = error;
             return;
         }
 
@@ -43,8 +69,12 @@
         _error = null;
         try
         {
-            _request.AppointmentDate = DateTime.SpecifyKind(_request.AppointmentDate.Value, DateTimeKind.Local).ToUniversalTime();
-            await Api.CreateAsync(_request);
+            // Send a copy so the form keeps the visitor's own wall-clock time if the call fails.
+            await Api.CreateAsync(new CreateAppointmentRequest
+            {
+                PetId = _request.PetId,
+                AppointmentDate = DateTime.SpecifyKind(utc, DateTimeKind.Utc)
+            });
             _success = true;
         }
         catch (ApiException ex) { _error = ex.Message; }

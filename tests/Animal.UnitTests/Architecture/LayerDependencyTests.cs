@@ -95,6 +95,36 @@ namespace Animal.UnitTests.Architecture
                 ProjectReferences("Animal.Adoptions.Api"));
         }
 
+        // The Users service keeps the Milestone 3 rules inside its own three projects (WI-4).
+        [Fact]
+        public void UsersDomain_HasNoProjectOrPackageReferences()
+        {
+            Assert.Empty(ProjectReferences("Animal.Users.Domain"));
+            Assert.Empty(PackageReferences("Animal.Users.Domain"));
+        }
+
+        [Fact]
+        public void UsersData_ReferencesOnlyUsersDomain()
+        {
+            Assert.Equal(["Animal.Users.Domain"], ProjectReferences("Animal.Users.Data"));
+        }
+
+        [Fact]
+        public void UsersData_DoesNotUseAspNetCore()
+        {
+            Assert.DoesNotContain(PackageReferences("Animal.Users.Data"), p => p.StartsWith("Microsoft.AspNetCore", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("Microsoft.NET.Sdk", Sdk("Animal.Users.Data"));
+        }
+
+        // The Users API may use its own layers and the shared projects, but never another service's projects.
+        [Fact]
+        public void UsersApi_ReferencesItsOwnLayersAndSharedProjects()
+        {
+            Assert.Equal(
+                ["Animal.Contracts", "Animal.Security", "Animal.ServiceDefaults", "Animal.Users.Data", "Animal.Users.Domain"],
+                ProjectReferences("Animal.Users.Api"));
+        }
+
         private static XDocument LoadProject(string name) =>
             XDocument.Load(Path.Combine(SrcFolder, name, name + ".csproj"));
 
